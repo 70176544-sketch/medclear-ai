@@ -90,3 +90,12 @@ medclear-ai/
 ## Disclaimer
 
 MedClear AI is an informational and educational tool designed to improve health literacy. It does **not** provide medical diagnosis, prescribe treatment, or replace consultation with a licensed doctor or pharmacist.
+
+---
+
+## Trained ML Model
+
+- **Model**: `TF-IDF (1–2 n-grams) + LogisticRegression` classifier trained via `ml/train_model.py` to route medical inputs across `prescription`, `lab_report`, and `product_label`.
+- **Dataset**: `ml/dataset.csv` (**78 labeled samples** — 26 per class; 58 train / 20 validation split).
+- **Validation Accuracy**: **95.0%** (`0.95` on held-out validation split; `94.67%` 5-fold stratified cross-validation mean accuracy), recorded in `ml/metrics.json`.
+
