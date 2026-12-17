@@ -1,13 +1,79 @@
 text,label
-"Tab Panadol 500mg 1 tab TID after meal for 3 days",prescription
-"Cap Amoxicillin 500mg BD x 5 days and Tab Cetirizine 10mg HS",prescription
-"Take 2 drops in left eye OD at bedtime for 7 days",prescription
-"Inj Omeprazole 40mg once daily before breakfast AC",prescription
-"CBC report: Hemoglobin 10.2 g/dL low, WBC 7.4, Platelets 240",lab_report
-"HbA1c 6.8 percent, Fasting Glucose 132 mg/dL high, Total Cholesterol 195",lab_report
-"Lipid profile shows LDL 148 mg/dL high, HDL 44 mg/dL, Triglycerides 160",lab_report
-"Thyroid panel TSH 2.1 uIU/mL normal, Free T4 1.2 ng/dL normal",lab_report
-"Ingredients: Sugar, palm oil, wheat flour, milk solids, soy lecithin, sodium benzoate",product_label
-"Nutrition facts per 100g: Added sugar 28g, Sodium 540mg, Contains peanuts and gluten",product_label
-"Keep in a cool dry place below 25C; contains tree nuts and lactose",product_label
-"Active ingredients: Salicylic acid 2%, glycerin, niacinamide; store away from direct sunlight",product_label
+"Rx Tab Pantoprazole 40mg 1 tab OD AC before breakfast for 5 days",prescription
+"Tab Paracetamol 500mg 1 tab TID PC after meals for fever and body ache",prescription
+"Cap Amoxicillin 500mg 1 cap TDS for 7 days complete full course",prescription
+"Tab Azithromycin 500mg OD PC x 3 days",prescription
+"Tab Cetirizine 10mg 1 tab HS at bedtime for allergic rhinitis",prescription
+"ORS Sachet 1 sachet in 1L clean water SOS for dehydration",prescription
+"Tab Metformin 500mg 1 tab BD PC with breakfast and dinner",prescription
+"Tab Atorvastatin 20mg 1 tab HS nightly for cholesterol",prescription
+"Tab Amlodipine 5mg 1 tab OD morning for blood pressure",prescription
+"Syp Cough Relief 10ml TID for 5 days shake well before use",prescription
+"Salbutamol Inhaler 2 puffs QID or PRN for shortness of breath",prescription
+"Tab Ibuprofen 400mg 1 tab BD PC after food SOS pain",prescription
+"Cap Omeprazole 20mg 1 cap OD AC 30 minutes before breakfast",prescription
+"Tab Losartan 50mg 1 tab OD daily monitor blood pressure",prescription
+"Eye Drops Moxifloxacin 1 drop QID in affected eye for 7 days",prescription
+"Tab Vitamin D3 60000 IU once weekly PC for 8 weeks",prescription
+"Tab Levothyroxine 50mcg 1 tab OD empty stomach early morning",prescription
+"Tab Cefixime 200mg 1 tab BD PC for 5 days",prescription
+"Inj Insulin Glargine 14 units SC HS at bedtime",prescription
+"Tab Prednisolone 10mg 1 tab OD PC after breakfast for 5 days",prescription
+"Tab Folic Acid 5mg 1 tab OD daily for 30 days",prescription
+"Nasal Spray Fluticasone 2 sprays OD in each nostril",prescription
+"Cream Clotrimazole 1% apply topically BD for 14 days",prescription
+"Tab Domperidone 10mg 1 tab TID AC 15 mins before meals",prescription
+"Tab Ciprofloxacin 500mg 1 tab BD for 5 days drink plenty of water",prescription
+"Subah nashtay se pehle Pantoprazole 1 goli aur raat sone se pehle Cetirizine HS",prescription
+"Complete Blood Count Hemoglobin 11.1 g/dL Ref 12.0-15.5 WBC Count 12.4 x10^9/L",lab_report
+"Hemoglobin Hb 14.2 g/dL Normal Reference Range 13.0 - 17.0 g/dL",lab_report
+"Platelet Count 245 x10^9/L Ref 150 - 450 x10^9/L MCV 84.0 fL",lab_report
+"Fasting Blood Glucose 118 mg/dL Reference 70 - 99 mg/dL High",lab_report
+"HbA1c Glycated Hemoglobin 6.4 % Ref 4.0 - 5.6 % Borderline Prediabetes",lab_report
+"Lipid Profile Total Cholesterol 228 mg/dL LDL 146 mg/dL HDL 44 mg/dL Triglycerides 185 mg/dL",lab_report
+"Liver Function Test ALT SGPT 62 U/L Ref 7 - 55 U/L AST SGOT 41 U/L",lab_report
+"Renal Panel Serum Creatinine 1.05 mg/dL Ref 0.6 - 1.2 mg/dL BUN 16 mg/dL",lab_report
+"Thyroid Panel TSH 5.8 mIU/L Ref 0.4 - 4.0 mIU/L Free T4 1.1 ng/dL",lab_report
+"Serum Vitamin D 25-OH 18 ng/mL Ref 30 - 100 ng/mL Deficient Low",lab_report
+"Vitamin B12 Level 210 pg/mL Reference 200 - 900 pg/mL",lab_report
+"Serum Ferritin 14 ng/mL Low Reference Range 15 - 150 ng/mL",lab_report
+"C-Reactive Protein CRP 18.4 mg/L Ref < 5.0 mg/L High Inflammation",lab_report
+"ESR Erythrocyte Sedimentation Rate 32 mm/hr Ref 0 - 20 mm/hr",lab_report
+"Electrolytes Serum Sodium 139 mmol/L Potassium 4.1 mmol/L Chloride 102 mmol/L",lab_report
+"Urinalysis Glucose Negative Protein Trace Ketones Negative pH 6.0",lab_report
+"RBC Count 4.35 million/uL Hematocrit HCT 34.2 % Neutrophils 76 % Ref 40-70 %",lab_report
+"Serum Uric Acid 7.8 mg/dL Ref 3.5 - 7.2 mg/dL High",lab_report
+"D-Dimer Quantitative 0.35 ug/mL FEU Reference < 0.50 ug/mL Normal",lab_report
+"Total Bilirubin 0.9 mg/dL Direct Bilirubin 0.2 mg/dL Alkaline Phosphatase 88 U/L",lab_report
+"PSA Prostate Specific Antigen 1.4 ng/mL Reference < 4.0 ng/mL",lab_report
+"Serum Calcium 9.4 mg/dL Ref 8.5 - 10.5 mg/dL Albumin 4.2 g/dL",lab_report
+"Troponin I < 0.02 ng/mL Reference Negative < 0.04 ng/mL",lab_report
+"Lymphocytes 28 % Monocytes 6 % Eosinophils 3 % Basophils 0.5 %",lab_report
+"Fasting Insulin 16 uIU/mL Reference 2.6 - 24.9 uIU/mL",lab_report
+"Prothrombin Time PT 12.1 sec INR 1.05 Reference 0.8 - 1.2",lab_report
+"Nutrition Facts per serving Calories 230 Total Fat 8g Sodium 310mg Total Sugars 19g Added Sugars 16g",product_label
+"Ingredients Rolled Oats High-Fructose Corn Syrup Palm Kernel Oil Milk Chocolate Soy Lecithin Roasted Peanuts",product_label
+"Allergen Info Contains Milk Soy and Peanuts Processed in a facility that handles Tree Nuts and Wheat",product_label
+"Storage Store in a cool dry place below 25C away from direct sunlight Consume within 24 hours after opening",product_label
+"Serving Size 1 Can 330ml Calories 140 Total Carbohydrates 38g Total Sugars 37g Sodium 45mg",product_label
+"Ingredients Carbonated Water Sugar Caramel Color Phosphoric Acid Natural Flavors Caffeine",product_label
+"Nutrition Facts Serving Size 30g Chips Calories 160 Saturated Fat 2.5g Sodium 240mg Dietary Fiber 1g",product_label
+"Ingredients Potatoes Vegetable Oil Salt Monosodium Glutamate Maltodextrin Onion Powder",product_label
+"Contains Wheat Gluten and Dairy May contain traces of Sesame and Mustard",product_label
+"Protein Shake Serving Size 1 Scoop 32g Protein 24g Sucralose Acesulfame Potassium Sodium 190mg",product_label
+"Supplement Facts Vitamin C 500mg Zinc 15mg Other Ingredients Microcrystalline Cellulose Magnesium Stearate",product_label
+"Keep tightly closed refrigerate after opening best before 6 months from manufacture date",product_label
+"Instant Noodles Nutrition per pack Calories 380 Sodium 1420mg 62% DV Saturated Fat 7g",product_label
+"Ingredients Enriched Wheat Flour Palm Oil Salt Guar Gum Potassium Carbonate Artificial Chicken Flavor",product_label
+"Allergen Statement Contains Soy and Wheat Manufactured on equipment shared with Shellfish and Eggs",product_label
+"Zero Sugar Energy Drink Caffeine 160mg Taurine Sucralose Sodium Benzoate Citric Acid",product_label
+"Frozen Pizza Serving Size 1/3 Pizza Calories 340 Sodium 780mg Saturated Fat 6g Added Sugars 4g",product_label
+"Breakfast Cereal Serving Size 40g Total Sugars 14g Sodium 210mg Iron 4.5mg Whole Grain Corn",product_label
+"Peanut Butter Ingredients Roasted Peanuts Hydrogenated Vegetable Oil Sugar Salt Contains Peanuts",product_label
+"Greek Yogurt Serving Size 170g Calories 130 Protein 15g Total Sugars 11g Contains Milk Live Cultures",product_label
+"Flavored Almond Milk Filtered Water Almonds Cane Sugar Calcium Carbonate Sea Salt Sunflower Lecithin",product_label
+"Ketchup Nutrition Facts Serving Size 1 Tbsp 17g Calories 20 Sodium 160mg Added Sugars 4g",product_label
+"Baked Crackers Ingredients Unbleached Flour Canola Oil Sea Salt Baking Soda Rosemary Extract TBHQ",product_label
+"Chocolate Biscuit Pack Added Sugars 21g Trans Fat 0g Palm Oil Whey Powder Emulsifier E322",product_label
+"Baby Food Puree Ingredients Organic Apples Water Ascorbic Acid No Added Sugar Refrigerate unused portion",product_label
+"Electrolyte Sports Drink Calories 80 Sodium 270mg Potassium 75mg Dextrose Citric Acid Artificial Dye Red 40",product_label
