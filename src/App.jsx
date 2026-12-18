@@ -142,6 +142,7 @@ export default function App() {
 
   const headerBrandRef = useRef(null);
   const chatEndRef = useRef(null);
+  const lastUploadedFileRef = useRef(null);
 
   const hasGeminiKey = Boolean(import.meta.env.VITE_GEMINI_API_KEY?.trim());
 
@@ -336,6 +337,11 @@ export default function App() {
 
     const isFollowUpTurn = forceFollowUp || (hasDecodedContext && !finalFile);
     const activeSessId = currentSessionId;
+    if (finalFile) {
+      lastUploadedFileRef.current = finalFile;
+    } else if (!isFollowUpTurn && finalMode !== 'doctor') {
+      lastUploadedFileRef.current = null;
+    }
 
     const userMsg = {
       id: `user-${Date.now()}`,
@@ -372,7 +378,7 @@ export default function App() {
       if (finalMode === 'doctor') {
         const doctorReply = await askGeneralDoctor({
           question: finalText,
-          imageFile: finalFile,
+          imageFile: finalFile || (!finalText ? lastUploadedFileRef.current : null),
           language: resolvedLanguage,
           history: priorHistory,
         });
@@ -398,6 +404,7 @@ export default function App() {
           mode: finalMode,
           language: resolvedLanguage,
           history: priorHistory,
+          contextImageFile: lastUploadedFileRef.current,
         });
 
         const completedMessages = withPending.map((m) =>
@@ -499,6 +506,7 @@ export default function App() {
 
   const handleClearChat = () => {
     stopSpeech();
+    lastUploadedFileRef.current = null;
     setMessages([]);
     setCurrentSessionId(`session-${Date.now()}`);
     setInputText('');
@@ -508,6 +516,7 @@ export default function App() {
 
   const handleSelectHistorySession = (session) => {
     stopSpeech();
+    lastUploadedFileRef.current = null;
     setActiveMode(session.mode || 'prescription');
     setLanguage(session.language || 'en');
     setMessages(session.messages || []);

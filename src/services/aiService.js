@@ -1604,10 +1604,10 @@ INSTRUCTIONS:
 - Keep it practical, reassuring, and educational (not a medical diagnosis). Remind the user to confirm any medication changes with their doctor or pharmacist.`;
 }
 
-function buildLocalFollowUpText({ question, mode, language, history }) {
+function buildLocalFollowUpText({ question, mode, language, history, contextImageFile }) {
   const res = buildFollowUpOrCustomLocalResponse({
     text: question,
-    imageFile: null,
+    imageFile: contextImageFile || null,
     mode,
     language,
     history,
@@ -1639,7 +1639,13 @@ function buildLocalFollowUpText({ question, mode, language, history }) {
   return lines.filter(Boolean).join('\n\n');
 }
 
-export async function sendChatFollowUp({ question, mode, language, history = [] }) {
+export async function sendChatFollowUp({
+  question,
+  mode,
+  language,
+  history = [],
+  contextImageFile = null,
+}) {
   const trimmed = (question || '').trim();
   if (!trimmed) {
     throw new Error('Follow-up question cannot be empty.');
@@ -1650,11 +1656,36 @@ export async function sendChatFollowUp({ question, mode, language, history = [] 
     return {
       mode,
       source: 'demo',
-      text: buildLocalFollowUpText({ question: trimmed, mode, language, history }),
+      text: buildLocalFollowUpText({
+        question: trimmed,
+        mode,
+        language,
+        history,
+        contextImageFile,
+      }),
     };
   }
 
   const recentHistory = buildValidGeminiHistory(history);
+  const priorTurnUsedFallback = history.some(
+    (m) => m.role === 'assistant' && m.structured?.fallbackNotice
+  );
+
+  const userParts = [{ text: trimmed }];
+  // If the original image turn fell back due to a transient API error, re-attach the uploaded
+  // image so Gemini can inspect the actual product/document to answer follow-ups like "is this good?"
+  if (contextImageFile && priorTurnUsedFallback) {
+    const { base64Data, mimeType } = await fileToBase64(contextImageFile);
+    if (base64Data) {
+      userParts.push({
+        inline_data: {
+          mime_type: mimeType,
+          data: base64Data,
+        },
+      });
+    }
+  }
+
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     GEMINI_MODEL
   )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
@@ -1663,7 +1694,7 @@ export async function sendChatFollowUp({ question, mode, language, history = [] 
     system_instruction: {
       parts: [{ text: buildFollowUpSystemPrompt(mode, language) }],
     },
-    contents: [...recentHistory, { role: 'user', parts: [{ text: trimmed }] }],
+    contents: [...recentHistory, { role: 'user', parts: userParts }],
     generation_config: {
       temperature: 0.4,
     },

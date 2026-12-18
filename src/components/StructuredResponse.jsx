@@ -545,13 +545,17 @@ export function StructuredResponse({
           </div>
         )}
 
-        {/* What Happens If Used in Excess? */}
+        {/* What Happens If Used in Excess / Over-Applied? */}
         {data.excessEffects?.length > 0 && (
           <div className="excess-effects-box">
             <div className="section-heading excess-effects-heading">
               <AlertOctagon size={15} />
               <span>
-                {isUrdu
+                {isTopicalLabel
+                  ? isUrdu
+                    ? 'Zyada Lagane Se Kya Asar Hota Hai?'
+                    : 'What Happens If Over-Applied?'
+                  : isUrdu
                   ? 'Zyada Istemal Se Kya Asar Hota Hai?'
                   : 'What Happens If Used in Excess?'}
               </span>
