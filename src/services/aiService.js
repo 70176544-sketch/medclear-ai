@@ -19,10 +19,12 @@ function fileToBase64(file) {
     const reader = new FileReader();
     reader.onload = () => {
       const result = String(reader.result || '');
-      const base64 = result.includes(',') ? result.split(',')[1] : result;
-      resolve(base64);
+      const headerMatch = result.match(/^data:([^;]+);base64,/i);
+      const mimeType = file?.type || headerMatch?.[1] || 'image/jpeg';
+      const base64Data = result.replace(/^data:[^;]+;base64,/i, '').trim();
+      resolve({ base64Data, mimeType });
     };
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error('Failed to read uploaded image file.'));
     reader.readAsDataURL(file);
   });
 }
@@ -815,6 +817,57 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
   };
 }
 
+function buildValidGeminiHistory(history = []) {
+  const mapped = [];
+  for (const msg of history.slice(-6)) {
+    if (msg.isLoading) continue;
+    const role = msg.role === 'user' ? 'user' : 'model';
+    const contentText =
+      msg.role === 'user'
+        ? msg.text?.trim() || (msg.imageName ? `[Uploaded image: ${msg.imageName}]` : '')
+        : msg.structured
+        ? JSON.stringify({
+            title: msg.structured.title,
+            summary: msg.structured.summary,
+            followUpAnswer: msg.structured.followUpAnswer,
+          })
+        : msg.text?.trim() || '';
+
+    if (!contentText) continue;
+    if (mapped.length === 0 && role !== 'user') continue;
+    if (mapped.length > 0 && mapped[mapped.length - 1].role === role) continue;
+
+    mapped.push({
+      role,
+      parts: [{ text: contentText }],
+    });
+  }
+
+  // Ensure the history ends on a 'model' turn so the next appended turn is 'user'
+  if (mapped.length > 0 && mapped[mapped.length - 1].role === 'user') {
+    mapped.pop();
+  }
+  return mapped;
+}
+
+function parseGeminiJson(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(/^```json\s*/i, '')
+    .replace(/```$/i, '')
+    .trim();
+
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error('Gemini returned non-JSON output.');
+  }
+}
+
 export async function analyzeMedicalInput({ text, imageFile, mode, language, history = [] }) {
   if (!GEMINI_API_KEY) {
     await delay(650);
@@ -823,57 +876,63 @@ export async function analyzeMedicalInput({ text, imageFile, mode, language, his
 
   try {
     const parts = [];
-    if (text?.trim()) {
-      parts.push({ text: text.trim() });
-    }
+    const promptText = text?.trim()
+      ? text.trim()
+      : 'Please analyze the attached medical image carefully and return the structured JSON response.';
+    parts.push({ text: promptText });
+
     if (imageFile) {
-      const base64Data = await fileToBase64(imageFile);
+      const { base64Data, mimeType } = await fileToBase64(imageFile);
+      if (!base64Data) {
+        throw new Error('Image conversion produced empty base64 data.');
+      }
       parts.push({
-        inlineData: {
-          mimeType: imageFile.type || 'image/jpeg',
+        inline_data: {
+          mime_type: mimeType,
           data: base64Data,
         },
       });
     }
 
-    const recentHistory = history.slice(-4).map((msg) => ({
-      role: msg.role === 'user' ? 'user' : 'model',
-      parts: [
-        {
-          text:
-            msg.role === 'user'
-              ? msg.text || '[Uploaded medical image]'
-              : JSON.stringify(msg.structured || { summary: msg.text }),
-        },
-      ],
-    }));
+    const recentHistory = buildValidGeminiHistory(history);
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      GEMINI_MODEL
+    )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: buildSystemPrompt(mode, language) }],
-          },
-          contents: [...recentHistory, { role: 'user', parts }],
-          generationConfig: {
-            temperature: 0.25,
-            responseMimeType: 'application/json',
-          },
-        }),
-      }
-    );
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [{ text: buildSystemPrompt(mode, language) }],
+        },
+        contents: [...recentHistory, { role: 'user', parts }],
+        generation_config: {
+          temperature: 0.25,
+          response_mime_type: 'application/json',
+        },
+      }),
+    });
 
     if (!response.ok) {
-      throw new Error(`Gemini API returned status ${response.status}`);
+      const errBody = await response.json().catch(() => null);
+      const apiMessage =
+        errBody?.error?.message || response.statusText || 'Unknown Gemini API error';
+      console.error(`Gemini API HTTP ${response.status}: ${apiMessage}`, errBody);
+      throw new Error(`HTTP ${response.status} — ${apiMessage}`);
     }
 
     const payload = await response.json();
-    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-    const parsed = JSON.parse(cleaned);
+    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      const blockReason =
+        payload?.promptFeedback?.blockReason ||
+        payload?.candidates?.[0]?.finishReason ||
+        'Empty response from Gemini';
+      throw new Error(`Gemini returned no text (${blockReason})`);
+    }
+
+    const parsed = parseGeminiJson(rawText);
 
     return {
       mode: parsed.mode || mode,
@@ -892,14 +951,12 @@ export async function analyzeMedicalInput({ text, imageFile, mode, language, his
       disclaimer: parsed.disclaimer || DISCLAIMERS[language] || DISCLAIMERS.en,
     };
   } catch (error) {
-    console.warn('Gemini API fallback to local parser:', error);
+    const detailedMessage = error?.message || String(error);
+    console.error('Gemini API request failed:', detailedMessage, error);
     const fallback = buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, history });
     return {
       ...fallback,
-      fallbackNotice:
-        language === 'ur-roman'
-          ? 'Gemini API se rabta nahi ho saka, is liye local parser se jawab dikhaya gaya hai.'
-          : 'Gemini API was unreachable; displayed local analysis instead.',
+      fallbackNotice: `Gemini API failed (${detailedMessage}). Showing local fallback below.`,
     };
   }
 }
