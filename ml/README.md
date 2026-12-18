@@ -1,25 +1,30 @@
 # MedClear AI — Document Mode Classifier (`ml/`)
 
-Standalone scikit-learn text classifier trained to route user inputs across MedClear AI's three reader modes: `prescription`, `lab_report`, and `product_label`.
+Standalone scikit-learn NLP pipeline trained to classify medical inputs into `prescription`, `lab_report`, and `product_label`.
 
-## Pipeline & Dataset
+## Files in `ml/`
 
-- **Pipeline**: `TfidfVectorizer(ngram_range=(1, 2), lowercase=True, sublinear_tf=True)` + `LogisticRegression(max_iter=1000, C=2.0, random_state=42)`
-- **Dataset**: `ml/dataset.csv` — **78 labeled samples** (26 per class across `lab_report`, `prescription`, `product_label`), evaluated on a stratified **58 train / 20 validation** split plus **5-fold stratified cross-validation**.
+- `dataset.csv` — **78 labeled examples** (26 per class across `lab_report`, `prescription`, `product_label`).
+- `train.py` — Training & evaluation script (`TfidfVectorizer(ngram_range=(1, 2))` + `LogisticRegression`).
+- `train_model.py` — Backwards-compatible wrapper calling `train.main()`.
+- `requirements.txt` — Python dependencies (`scikit-learn`, `pandas`, `joblib`).
+- `mode_classifier.joblib` — Saved end-to-end scikit-learn `Pipeline`.
+- `tfidf_vectorizer.joblib` — Saved fitted TF-IDF vectorizer.
+- `logreg_model.joblib` — Saved fitted Logistic Regression classifier.
+- `metrics.json` — Machine-readable evaluation metrics.
+- `results.txt` — Human-readable classification report & confusion matrix summary.
 
-## Training Command
+## Reproduce Training
 
 ```bash
-python ml/train_model.py
+pip install -r ml/requirements.txt
+python ml/train.py
 ```
-
-Running the script saves:
-- `ml/mode_classifier.joblib` (trained scikit-learn pipeline; excluded from Git via `.gitignore`)
-- `ml/metrics.json` (structured evaluation metrics)
 
 ## Latest Evaluation Results
 
-- **Validation Accuracy**: `0.9500` (**95.0%** on 20 held-out samples)
+- **Dataset Split**: 78 total samples (58 train / 20 stratified validation) + 5-fold stratified cross-validation
+- **Validation Accuracy**: `0.9500` (**95.0%**)
 - **5-Fold Stratified CV Mean Accuracy**: `0.9467` (`+/- 0.0653`)
 
 | Class | Precision | Recall | F1-Score | Support |

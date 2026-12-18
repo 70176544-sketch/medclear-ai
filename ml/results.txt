@@ -1,0 +1,23 @@
+MedClear AI - Document Mode Classifier Evaluation
+==================================================
+Model: TF-IDF (1-2 ngrams) + LogisticRegression
+Dataset: dataset.csv (78 samples: 58 train / 20 validation)
+Classes: ['lab_report', 'prescription', 'product_label']
+Validation Accuracy: 0.9500 (95.00%)
+5-Fold Stratified CV Accuracy: 0.9467 (+/- 0.0653)
+
+Classification Report (Validation Split):
+               precision    recall  f1-score   support
+
+   lab_report       1.00      0.83      0.91         6
+ prescription       1.00      1.00      1.00         7
+product_label       0.88      1.00      0.93         7
+
+     accuracy                           0.95        20
+    macro avg       0.96      0.94      0.95        20
+ weighted avg       0.96      0.95      0.95        20
+
+Confusion Matrix (rows=true, cols=pred) ['lab_report', 'prescription', 'product_label']:
+      lab_report: [5, 0, 1]
+    prescription: [0, 7, 0]
+   product_label: [0, 0, 7]

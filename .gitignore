@@ -20,6 +20,3 @@ dist-ssr/
 .DS_Store
 Thumbs.db
 *.log
-
-# Trained ML binary artifact
-ml/mode_classifier.joblib

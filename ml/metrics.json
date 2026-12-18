@@ -69,7 +69,10 @@
     ]
   },
   "artifacts": {
-    "model_file": "mode_classifier.joblib",
-    "metrics_file": "metrics.json"
+    "pipeline_file": "mode_classifier.joblib",
+    "vectorizer_file": "tfidf_vectorizer.joblib",
+    "model_file": "logreg_model.joblib",
+    "metrics_file": "metrics.json",
+    "results_file": "results.txt"
   }
 }
