@@ -644,6 +644,177 @@ function parseCustomLabReport(text, isUrdu) {
   return markers;
 }
 
+const TOPICAL_KEYWORDS_RE =
+  /moisturiz|ceramide|hyaluronic|niacinamide|salicylic|retinol|retinoid|glycolic|lactic|benzoyl|sunscreen|\bspf\b|cleanser|toner|serum|lotion|cream|ointment|balm|emollient|\bgel\b|shampoo|conditioner|body wash|face wash|skincare|skin care|cosmetic|topical|dermatolog|external use only|for external use|avoid contact with eyes|patch test|\bapply\b|fragrance[- ]free|paraben|non[- ]comedogenic|cetyl alcohol|cetearyl|glycerin|dimethicone|petrolatum|shea butter|panthenol|barrier/i;
+
+function isTopicalProductContext({ text = '', imageFile = null, history = [] } = {}) {
+  const pieces = [text, imageFile?.name || ''];
+  for (const msg of history.slice(-6)) {
+    if (msg.text) pieces.push(msg.text);
+    if (msg.imageName) pieces.push(msg.imageName);
+    if (msg.structured?.title) pieces.push(msg.structured.title);
+    if (msg.structured?.summary) pieces.push(msg.structured.summary);
+    if (msg.followUpText) pieces.push(msg.followUpText);
+  }
+  return TOPICAL_KEYWORDS_RE.test(pieces.filter(Boolean).join(' '));
+}
+
+function buildTopicalLabelAnalysis(text, isUrdu, imageFile) {
+  const sensitizerKeywords = [
+    { key: /fragrance|parfum|perfume/i, label: isUrdu ? 'Fragrance / Parfum (Khushboo)' : 'Fragrance / Parfum' },
+    { key: /essential oil|lavender|tea tree|eucalyptus|peppermint|limonene|linalool/i, label: 'Essential Oils' },
+    { key: /lanolin/i, label: 'Lanolin' },
+    { key: /paraben/i, label: 'Parabens' },
+    { key: /sulfate|sls|sles/i, label: 'Sulfates (SLS/SLES)' },
+    { key: /alcohol denat|isopropyl alcohol|sd alcohol/i, label: 'Drying Alcohols' },
+    { key: /soy|almond|oat|milk|nut|shea/i, label: 'Botanical / Nut / Oat Derivatives' },
+  ];
+
+  const detectedSensitizers = sensitizerKeywords
+    .filter((item) => item.key.test(text))
+    .map((item) => item.label);
+
+  const isFragranceFree = /fragrance[- ]free|unscented/i.test(text);
+  const hasActives = /retinol|retinoid|salicylic|glycolic|lactic|benzoyl|aha|bha|spf/i.test(text);
+
+  const allergens = detectedSensitizers.length
+    ? detectedSensitizers
+    : isFragranceFree
+    ? [isUrdu ? 'Fragrance-free formula (phir bhi patch test behtar hai)' : 'Fragrance-free noted; patch-test if ultra-sensitive']
+    : [isUrdu ? 'Fragrance / preservatives ke liye ingredient list check karein' : 'Check full INCI list for Fragrance, Essential Oils, or Preservatives if reactive'];
+
+  const warnings = [
+    {
+      nutrient: isUrdu ? 'External Use Only' : 'External Use Only',
+      level: 'Moderate',
+      detail: isUrdu
+        ? 'Yeh product sirf jild (skin) ke bahari istemal ke liye hai—nigalne ya aankhon ke andar lagne se bachayein.'
+        : 'For external skin use only—do not ingest and keep away from eyes, lips, and broken skin.',
+    },
+    hasActives
+      ? {
+          nutrient: isUrdu ? 'Active Ingredients' : 'Active Potency',
+          level: 'Moderate',
+          detail: isUrdu
+            ? 'Exfoliating acids ya retinoids ke zyada istemal se khushki, jalan ya dhoop ki hassasiyat barh sakti hai.'
+            : 'Contains active exfoliants/retinoids/SPF—over-layering can cause dryness, peeling, or sun sensitivity.',
+        }
+      : {
+          nutrient: isUrdu ? 'Over-Application Risk' : 'Layering & Buildup',
+          level: 'Low',
+          detail: isUrdu
+            ? 'Zyada moti teh lagane se masam (pores) band ho sakte hain ya makeup/sunscreen pilling kar sakta hai.'
+            : 'Applying excessively thick layers can feel heavy, pill under sunscreen, or clog pores on acne-prone skin.',
+        },
+  ];
+
+  const ingredientsLine = text
+    .split(/\n+/)
+    .find((l) => /ingredients?/i.test(l))
+    ?.replace(/^ingredients?\s*[:\-]?\s*/i, '')
+    .trim();
+
+  const ingredientsSummary = ingredientsLine
+    ? ingredientsLine
+        .split(',')
+        .slice(0, 6)
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [
+        imageFile?.name
+          ? isUrdu
+            ? `Uploaded topical product (${imageFile.name}): skin barrier support, hydration aur emollients ka aam jaiza.`
+            : `Uploaded topical product (${imageFile.name}): skin barrier, humectant, and emollient review.`
+          : isUrdu
+          ? 'Skin barrier, hydration (ceramides/glycerin) aur mumkina skin sensitizers ka jaiza liya gaya hai.'
+          : 'Reviewed provided topical label for barrier-supporting agents, active ingredients, and potential skin sensitizers.',
+      ];
+
+  const storageLine =
+    text
+      .split(/\n+/)
+      .find((l) => /store|storage|cool|room temp|sunlight|cap|external/i.test(l))
+      ?.trim() ||
+    (isUrdu
+      ? 'Sirf bahari istemal ke liye. Dhakkan mazbooti se band rakhein aur seedhi dhoop ya garmi se door thandi jagah rakhein.'
+      : 'For external use only. Keep tightly capped at room temperature away from direct heat and sunlight.');
+
+  return {
+    ingredientsSummary,
+    allergens,
+    warnings,
+    storageNotes: storageLine,
+  };
+}
+
+function buildTopicalLabelResponse({ text, imageFile, language }) {
+  const isUrdu = language === 'ur-roman';
+  const labelAnalysis = buildTopicalLabelAnalysis(text || '', isUrdu, imageFile);
+  const productRef = imageFile?.name ? ` (${imageFile.name})` : '';
+
+  return {
+    mode: 'label',
+    source: 'demo',
+    title: isUrdu
+      ? `Skincare / Topical Product Tajziya${productRef}`
+      : `Skincare / Topical Label Breakdown${productRef}`,
+    summary: isUrdu
+      ? `Yeh ek bahari (topical) skincare product hai${productRef}. Is mein jild ki nami aur barrier ki hifazat karne wale ajza ke sath external-use hidayat aur patch-test rehnumai neeche di gayi hai.`
+      : `Identified this as an external-use skincare/topical product${productRef}. Below is a topical breakdown covering skin ingredients, sensitizer checks, application safety, and storage notes.`,
+    prescriptionSchedule: [],
+    labMarkers: [],
+    labelAnalysis,
+    followUpAnswer: '',
+    excessEffects: isUrdu
+      ? [
+          'Zaroorat se zyada moti teh lagane se pores band (congestion/breakouts) ho sakte hain aur sunscreen ya makeup pilling kar sakta hai.',
+          'Agar is mein active acids ya retinoids shamil hon toh zyada istemal se jild mein jalan, surkhi, khushki aur chhilka utar sakta hai.',
+          'Aankhon ke qareeb ya kati-phati jild par lagne se tez chubhan ya contact irritation ho sakti hai (sirf bahari istemal ke liye).',
+        ]
+      : [
+          'Over-applying heavy layers can lead to pore congestion/breakouts and product pilling under sunscreen or makeup.',
+          'Excess use—especially if active acids or retinoids are present—can irritate the skin barrier, causing redness, dryness, or stinging.',
+          'Contact near the eyes or on broken skin can cause eye sting or contact irritation. For external use only.',
+        ],
+    questionsForDoctor: isUrdu
+      ? [
+          {
+            question: 'Kya yeh product meri skin type (dry, oily, acne-prone ya sensitive) ke liye theek hai?',
+            answer:
+              'Ceramides, glycerin aur panthenol wale barrier formulas zyada tar skin types ke liye safe hote hain, jabke bhari oils ya khushboo sensitive jild ko irritate kar sakte hain.',
+          },
+          {
+            question: 'Din mein kitni baar aur kitni miqdar mein lagana chahiye?',
+            answer:
+              'Aam taur par subah aur raat chehre ya mutasira jagah par thori si (pea-sized) miqdar lagana kafi hota hai; shuru mein bazoo par patch test kar lein.',
+          },
+          {
+            question: 'Kya is ke sath koi aur active serum ya cream istemal ki ja sakti hai?',
+            answer:
+              'Sada moisturizer actives ki khushki kam karta hai, lekin ek sath do tez acids ya retinoids lagane se jild mein jalan barh sakti hai.',
+          },
+        ]
+      : [
+          {
+            question: 'Is this topical formula suitable for my skin type (dry, oily, acne-prone, or sensitive)?',
+            answer:
+              'Barrier-supporting formulas (such as ceramides, glycerin, or panthenol) suit most skin types, while fragrances or heavy occlusives can bother reactive or acne-prone skin.',
+          },
+          {
+            question: 'How much should I apply, and should I patch-test first?',
+            answer:
+              'A thin, even pea-to-nickel-sized layer once or twice daily is usually enough; patch-testing on the inner forearm for 24–48 hours helps catch sensitivity early.',
+          },
+          {
+            question: 'Can I layer it with retinoids, exfoliating acids, or prescription creams?',
+            answer:
+              'Gentle moisturizers generally pair well to buffer dryness, whereas stacking multiple exfoliating acids or strong actives increases irritation risk.',
+          },
+        ],
+    disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
+  };
+}
+
 function parseCustomLabel(text, isUrdu) {
   const lower = text.toLowerCase();
   const allergenKeywords = [
@@ -742,8 +913,87 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
     return getSampleResponse(matchedSample.id, language);
   }
 
-  // Handle image-only upload without Gemini API key
+  // Handle image-only upload without Gemini API key (or fallback after transient Gemini failure)
   if (imageFile && !trimmed) {
+    if (mode === 'label' && isTopicalProductContext({ text: trimmed, imageFile, history })) {
+      return buildTopicalLabelResponse({ text: trimmed, imageFile, language });
+    }
+
+    if (mode === 'label') {
+      return {
+        mode: 'label',
+        source: 'demo',
+        title: isUrdu
+          ? `Product Label Tasveer (${imageFile.name})`
+          : `Product Label Attached (${imageFile.name})`,
+        summary: isUrdu
+          ? `Aapne "${imageFile.name}" upload ki hai. Live image reading ke liye Gemini zaroori hai—abhi ke liye label ka ahem text (ingredients ya usage note) paste karein taake exact tajziya ho sake.`
+          : `Attached "${imageFile.name}". Live image reading requires Gemini—meanwhile, paste key lines from the label (ingredients, usage directions, or nutrition facts) for an instant local breakdown.`,
+        prescriptionSchedule: [],
+        labMarkers: [],
+        labelAnalysis: {
+          ingredientsSummary: [
+            isUrdu
+              ? `File "${imageFile.name}" mojood hai; ingredients ya warnings paste karne par tafseeli jaiza milega.`
+              : `Image "${imageFile.name}" attached; paste key label lines to inspect exact ingredients and warnings.`,
+          ],
+          allergens: [
+            isUrdu
+              ? 'Label par mojood allergens ya skin sensitizers check karein'
+              : 'Review the back label for common allergens or skin sensitizers',
+          ],
+          warnings: [
+            {
+              nutrient: isUrdu ? 'Label Verification' : 'Label Verification',
+              level: 'Moderate',
+              detail: isUrdu
+                ? 'Istemal se pehle product par di gayi hidayat (usage / serving / external use) zaroor parhein.'
+                : 'Check product directions carefully before use (serving size for foods, external-use rules for topicals).',
+            },
+          ],
+          storageNotes: isUrdu
+            ? 'Thandi aur khushk jagah par seedhi dhoop se door rakhein.'
+            : 'Store in a cool, dry place away from direct sunlight as directed on the packaging.',
+        },
+        followUpAnswer: '',
+        excessEffects: isUrdu
+          ? [
+              'Kisi bhi product ke muqarrar tareeqe se zyada istemal karne se side effects ya irritation ho sakti hai.',
+              'Label par mojood warning ya allergen hidayat nazarandaz karne se hassasiyat ka khatra barh sakta hai.',
+            ]
+          : [
+              'Using more than the recommended amount of any product can increase irritation or unwanted side effects.',
+              'Overlooking allergen or usage warnings on the back panel raises the risk of adverse reactions.',
+            ],
+        questionsForDoctor: isUrdu
+          ? [
+              {
+                question: 'Kya yeh product meri mojooda sehat ya hassasiyat ke liye munasib hai?',
+                answer:
+                  'Apne doctor ya pharmacist ko poori ingredient list dikha kar allergen ya interaction check karwana mehfooz rehta hai.',
+              },
+              {
+                question: 'Is ke rozana istemal ki mehfooz miqdar kya hai?',
+                answer:
+                  'Packaging par likhi daily guideline ke andar rehna aur kisi nayi reaction par istemal rok dena behtar hai.',
+              },
+            ]
+          : [
+              {
+                question: 'Is this product safe given my allergies or sensitivities?',
+                answer:
+                  'Sharing the ingredient panel with a doctor or pharmacist helps confirm there are no hidden allergens or interactions.',
+              },
+              {
+                question: 'How often is it safe to use this product?',
+                answer:
+                  'Follow the labeled usage directions and stop immediately if you notice any rash, discomfort, or reaction.',
+              },
+            ],
+        disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
+      };
+    }
+
     return {
       mode,
       source: 'demo',
@@ -828,11 +1078,20 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
       ));
 
   if (isQuestion) {
+    const topicalContext =
+      mode === 'label' && isTopicalProductContext({ text: trimmed, imageFile, history });
+    const lastUserImage = [...history].reverse().find((m) => m.imageName)?.imageName;
+    const productContextName = lastUserImage ? ` (${lastUserImage})` : '';
+
     let answer = isUrdu
       ? `Aapne poocha: "${trimmed}". Aam taur par dawaiyon mein AC ka matlab khane se 30 minute pehle aur PC ka matlab khane ke baad hota hai, jabke lab values ko hamesha aapki umar aur alamat ke sath dekha jata hai.`
       : `Regarding "${trimmed}": In general, AC means before meals (to aid absorption or protect the stomach), PC means after meals (to reduce stomach upset), and mild lab shifts are always interpreted alongside your symptoms and trend over time.`;
 
-    if (/miss a dose/i.test(trimmed)) {
+    if (topicalContext && /good|safe|worth|daily|use|recommend|ok|theek|sahi/i.test(trimmed)) {
+      answer = isUrdu
+        ? `Aapke uploaded skincare product${productContextName} ke liye: agar is mein ceramides, glycerin ya hyaluronic acid jaise soothing ajza hain toh yeh aam taur par skin barrier ke liye acha hota hai. Rozana 1–2 baar halki teh lagayein, aankhon se bachayein, aur sensitive jild par pehle 24 ghante ka patch test karein.`
+        : `For your uploaded topical skincare product${productContextName}: formulas focused on barrier-supporting ingredients (like ceramides, glycerin, or panthenol) are generally gentle and helpful for dryness and barrier repair. Apply a thin layer 1–2 times daily for external use only, avoid the eye area, and patch-test first if your skin is sensitive or acne-prone.`;
+    } else if (/miss a dose/i.test(trimmed)) {
       answer = isUrdu
         ? 'Agar koi dose miss ho jaye toh yaad aane par foran lein—lekin agar agli dose ka waqt qareeb ho toh pichli chhor dein aur kabhi bhi double dose na lein. Antibiotics (jaise Azithromycin) ka course waqt par poora karna ahem hota hai.'
         : 'If you miss a dose, take it as soon as you remember—unless it is almost time for your next scheduled dose, in which case skip the missed one. Never double up two doses at once, and ask your pharmacist if an antibiotic schedule needs adjusting.';
@@ -849,11 +1108,19 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
         ? 'Apne doctor se poochein: (1) Kya kam Hemoglobin ke liye Iron/Ferritin test zaroori hai? (2) Kya barha hua WBC kisi infection ki wajah se hai? (3) Repeat test kab karwana hoga?'
         : 'Top questions to focus on with your clinician: (1) Do these mildly out-of-range values match my current symptoms? (2) Should we check follow-up markers like Iron/Ferritin or repeat the test? (3) Are any diet or medication adjustments needed in the meantime?';
     } else if (/safe for daily use/i.test(trimmed)) {
-      answer = isUrdu
+      answer = topicalContext
+        ? isUrdu
+          ? `Aam taur par gentle barrier creams/lotions${productContextName} rozana 1–2 baar bahari istemal ke liye safe hoti hain—lekin agar is mein retinol ya tez acids hon toh hafte mein 2–3 baar se shuru karein aur din mein sunscreen lagayein.`
+          : `Gentle barrier moisturizers/cleansers${productContextName} are typically safe for daily external use once or twice a day. If the formula contains retinoids or exfoliating acids, start 2–3 nights a week and pair with daytime sunscreen.`
+        : isUrdu
         ? 'Is product mein added sugar (16g) aur sodium (310mg) ki miqdar kafi zyada hai, is liye rozana ke bajaye kabhi kabhar choti serving mein lena behtar rahega—khaas taur par agar aapko diabetes ya high BP ho.'
         : 'Because of its elevated added sugar and sodium per serving, this product is best enjoyed occasionally rather than as an everyday staple—especially if you manage blood sugar, blood pressure, or heart health.';
     } else if (/hidden allergens/i.test(trimmed)) {
-      answer = isUrdu
+      answer = topicalContext
+        ? isUrdu
+          ? 'Skincare labels par "Parfum/Fragrance", essential oils (lavender, tea tree, citrus), lanolin, parabens aur drying alcohols (Alcohol Denat) check karein—yeh sensitive jild mein irritation kar sakte hain.'
+          : 'On skincare labels, watch for Fragrance/Parfum, essential oils (tea tree, lavender, citrus limonene/linalool), lanolin, certain preservatives, and Alcohol Denat—common triggers for sensitive skin.'
+        : isUrdu
         ? 'Label ke mutabiq is mein Milk, Soy (Soy Lecithin) aur Peanuts shamil hain, jabke shared facility ki wajah se Tree Nuts aur Wheat ke traces bhi ho sakte hain. Agar aapko shadeed allergy hai toh is se parhez karein.'
         : 'Check carefully for Milk/Dairy, Soy (often listed as soy lecithin), Peanuts, and advisory statements like "Processed in a facility that handles Tree Nuts and Wheat" which matter for severe allergies.';
     }
@@ -1053,7 +1320,11 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
     };
   }
 
-  // Product Label mode
+  // Product Label mode (detect topical/skincare vs food/nutrition)
+  if (isTopicalProductContext({ text: trimmed, imageFile, history })) {
+    return buildTopicalLabelResponse({ text: trimmed, imageFile, language });
+  }
+
   const labelAnalysis = parseCustomLabel(trimmed, isUrdu);
   return {
     mode: 'label',
@@ -1141,7 +1412,7 @@ function buildValidGeminiHistory(history = []) {
     const role = msg.role === 'user' ? 'user' : 'model';
     const contentText =
       msg.role === 'user'
-        ? msg.text?.trim() || (msg.imageName ? `[Uploaded image: ${msg.imageName}]` : '')
+        ? msg.text?.trim() || (msg.imageName ? `[Uploaded product/document image: ${msg.imageName}]` : '')
         : msg.followUpText?.trim()
         ? msg.followUpText.trim()
         : msg.structured
@@ -1151,6 +1422,7 @@ function buildValidGeminiHistory(history = []) {
             prescriptionSchedule: msg.structured.prescriptionSchedule,
             labMarkers: msg.structured.labMarkers,
             labelAnalysis: msg.structured.labelAnalysis,
+            excessEffects: msg.structured.excessEffects,
             followUpAnswer: msg.structured.followUpAnswer,
           })
         : msg.text?.trim() || '';
@@ -1190,6 +1462,45 @@ function parseGeminiJson(rawText) {
   }
 }
 
+const RETRYABLE_HTTP_STATUSES = new Set([429, 503]);
+
+async function fetchGeminiWithRetry(endpoint, requestBody, maxRetries = 2) {
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (response.ok) {
+      return response.json();
+    }
+
+    const errBody = await response.json().catch(() => null);
+    const apiMessage =
+      errBody?.error?.message || response.statusText || 'Unknown Gemini API error';
+    lastError = new Error(`HTTP ${response.status} — ${apiMessage}`);
+
+    if (RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < maxRetries) {
+      const backoffMs = 900 * (attempt + 1);
+      console.warn(
+        `Gemini API transient HTTP ${response.status}; retrying in ${backoffMs}ms (attempt ${
+          attempt + 1
+        }/${maxRetries})...`
+      );
+      await delay(backoffMs);
+      continue;
+    }
+
+    console.error(`Gemini API HTTP ${response.status}: ${apiMessage}`, errBody);
+    throw lastError;
+  }
+
+  throw lastError || new Error('Gemini API request failed.');
+}
+
 export async function analyzeMedicalInput({ text, imageFile, mode, language, history = [] }) {
   if (!GEMINI_API_KEY) {
     await delay(650);
@@ -1200,7 +1511,7 @@ export async function analyzeMedicalInput({ text, imageFile, mode, language, his
     const parts = [];
     const promptText = text?.trim()
       ? text.trim()
-      : 'Please analyze the attached medical image carefully and return the structured JSON response.';
+      : 'Please analyze the attached medical or product image carefully and return the structured JSON response.';
     parts.push({ text: promptText });
 
     if (imageFile) {
@@ -1221,30 +1532,16 @@ export async function analyzeMedicalInput({ text, imageFile, mode, language, his
       GEMINI_MODEL
     )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{ text: buildSystemPrompt(mode, language) }],
-        },
-        contents: [...recentHistory, { role: 'user', parts }],
-        generation_config: {
-          temperature: 0.25,
-          response_mime_type: 'application/json',
-        },
-      }),
+    const payload = await fetchGeminiWithRetry(endpoint, {
+      system_instruction: {
+        parts: [{ text: buildSystemPrompt(mode, language) }],
+      },
+      contents: [...recentHistory, { role: 'user', parts }],
+      generation_config: {
+        temperature: 0.25,
+        response_mime_type: 'application/json',
+      },
     });
-
-    if (!response.ok) {
-      const errBody = await response.json().catch(() => null);
-      const apiMessage =
-        errBody?.error?.message || response.statusText || 'Unknown Gemini API error';
-      console.error(`Gemini API HTTP ${response.status}: ${apiMessage}`, errBody);
-      throw new Error(`HTTP ${response.status} — ${apiMessage}`);
-    }
-
-    const payload = await response.json();
     const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) {
       const blockReason =
@@ -1362,29 +1659,15 @@ export async function sendChatFollowUp({ question, mode, language, history = [] 
     GEMINI_MODEL
   )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system_instruction: {
-        parts: [{ text: buildFollowUpSystemPrompt(mode, language) }],
-      },
-      contents: [...recentHistory, { role: 'user', parts: [{ text: trimmed }] }],
-      generation_config: {
-        temperature: 0.4,
-      },
-    }),
+  const payload = await fetchGeminiWithRetry(endpoint, {
+    system_instruction: {
+      parts: [{ text: buildFollowUpSystemPrompt(mode, language) }],
+    },
+    contents: [...recentHistory, { role: 'user', parts: [{ text: trimmed }] }],
+    generation_config: {
+      temperature: 0.4,
+    },
   });
-
-  if (!response.ok) {
-    const errBody = await response.json().catch(() => null);
-    const apiMessage =
-      errBody?.error?.message || response.statusText || 'Unknown Gemini API error';
-    console.error(`Gemini follow-up HTTP ${response.status}: ${apiMessage}`, errBody);
-    throw new Error(`Gemini API Error (HTTP ${response.status}): ${apiMessage}`);
-  }
-
-  const payload = await response.json();
   const replyText = payload?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!replyText) {
     const blockReason =
@@ -1486,29 +1769,15 @@ export async function askGeneralDoctor({ question, imageFile, language, history 
     GEMINI_MODEL
   )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system_instruction: {
-        parts: [{ text: buildGeneralDoctorPrompt(language) }],
-      },
-      contents: [...recentHistory, { role: 'user', parts }],
-      generation_config: {
-        temperature: 0.4,
-      },
-    }),
+  const payload = await fetchGeminiWithRetry(endpoint, {
+    system_instruction: {
+      parts: [{ text: buildGeneralDoctorPrompt(language) }],
+    },
+    contents: [...recentHistory, { role: 'user', parts }],
+    generation_config: {
+      temperature: 0.4,
+    },
   });
-
-  if (!response.ok) {
-    const errBody = await response.json().catch(() => null);
-    const apiMessage =
-      errBody?.error?.message || response.statusText || 'Unknown Gemini API error';
-    console.error(`Gemini General Doctor HTTP ${response.status}: ${apiMessage}`, errBody);
-    throw new Error(`Gemini API Error (HTTP ${response.status}): ${apiMessage}`);
-  }
-
-  const payload = await response.json();
   const replyText = payload?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!replyText) {
     const blockReason =

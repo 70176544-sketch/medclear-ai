@@ -108,20 +108,49 @@ function computeLabBar(valueStr = '', refStr = '', status = 'Normal') {
   return { positionPct, zone, zoneLabel };
 }
 
+function isTopicalLabelAnalysis(labelAnalysis) {
+  if (!labelAnalysis) return false;
+  const blob = [
+    ...(labelAnalysis.warnings || []).map((w) => `${w.nutrient} ${w.detail}`),
+    ...(labelAnalysis.ingredientsSummary || []),
+    ...(labelAnalysis.allergens || []),
+    labelAnalysis.storageNotes || '',
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  const hasFoodMetrics = /\b(sugar|sodium|calorie|serving|saturated fat)\b/.test(blob);
+  const hasTopicalCues = /\b(external|skin|topical|pore|patch|fragrance|barrier|eye|sunscreen|serum|lotion|moisturiz)\b/.test(
+    blob
+  );
+  return hasTopicalCues && !hasFoodMetrics;
+}
+
 function computeSafetyMeter(labelAnalysis, isUrdu) {
   if (!labelAnalysis) return null;
   const warnings = labelAnalysis.warnings || [];
   const allergens = labelAnalysis.allergens || [];
   const highCount = warnings.filter((w) => (w.level || '').toLowerCase() === 'high').length;
   const modCount = warnings.filter((w) => (w.level || '').toLowerCase() === 'moderate').length;
-  const hasRealAllergens = allergens.some((a) => !/no common|nahi mila/i.test(a));
+  const hasRealAllergens = allergens.some((a) => !/no common|nahi mila|fragrance-free/i.test(a));
+  const isTopical = isTopicalLabelAnalysis(labelAnalysis);
 
   if (highCount >= 2 || (highCount >= 1 && modCount >= 2)) {
     return {
       score: 2,
       tone: 'alert',
-      label: isUrdu ? 'Ahtiyat Zaroori (High Sugar/Sodium)' : 'High Caution — Limit Portions',
-      caption: isUrdu
+      label: isTopical
+        ? isUrdu
+          ? 'Ahtiyat Zaroori (Tez Ajza / Sensitizers)'
+          : 'High Caution — Patch Test First'
+        : isUrdu
+        ? 'Ahtiyat Zaroori (High Sugar/Sodium)'
+        : 'High Caution — Limit Portions',
+      caption: isTopical
+        ? isUrdu
+          ? 'Is topical formula mein tez actives ya sensitizers ho sakte hain; aankhon se bachayein aur pehle patch test karein.'
+          : 'Strong actives or skin sensitizers flagged. Patch-test first and avoid broken skin or eyes.'
+        : isUrdu
         ? 'Is product mein sugar ya sodium ki miqdar zyada hai; rozana istemal se parhez karein.'
         : 'Elevated sugar/sodium flags detected. Best kept as an occasional portion-controlled treat.',
     };
@@ -131,7 +160,11 @@ function computeSafetyMeter(labelAnalysis, isUrdu) {
       score: 3,
       tone: 'borderline',
       label: isUrdu ? 'Darmiyani Satah (Moderate Caution)' : 'Moderate Caution',
-      caption: isUrdu
+      caption: isTopical
+        ? isUrdu
+          ? 'Sirf bahari istemal ke liye; sensitive jild par fragrance ya active ingredients check kar lein.'
+          : 'For external use only—check listed skin sensitizers or actives and apply a thin layer.'
+        : isUrdu
         ? 'Kuch ajza (sugar, sodium ya allergens) par nazar rakhna zaroori hai.'
         : 'Watch serving size for sugar, sodium, or listed allergens before regular use.',
     };
@@ -140,7 +173,11 @@ function computeSafetyMeter(labelAnalysis, isUrdu) {
     score: 5,
     tone: 'normal',
     label: isUrdu ? 'Mutawazun (Clean Profile)' : 'Balanced Label Profile',
-    caption: isUrdu
+    caption: isTopical
+      ? isUrdu
+        ? 'Is skincare label mein koi tez irritation flag nazar nahi aaya; mamooli patch test hamesha mufeed hai.'
+        : 'Gentle topical profile with no harsh irritant flags noted; follow external-use directions.'
+      : isUrdu
       ? 'Is label mein koi bara high-sugar ya high-sodium khatra nazar nahi aaya.'
       : 'No high sugar or sodium flags detected in the analyzed label details.',
   };
@@ -180,6 +217,7 @@ export function StructuredResponse({
   const hasLabs = Array.isArray(data.labMarkers) && data.labMarkers.length > 0;
   const hasLabel = Boolean(data.labelAnalysis);
   const safetyMeter = hasLabel ? computeSafetyMeter(data.labelAnalysis, isUrdu) : null;
+  const isTopicalLabel = hasLabel ? isTopicalLabelAnalysis(data.labelAnalysis) : false;
   const chips = FOLLOW_UP_CHIPS[data.mode] || FOLLOW_UP_CHIPS.prescription;
   const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
@@ -433,7 +471,11 @@ export function StructuredResponse({
                   <div className="section-heading">
                     <AlertTriangle size={15} />
                     <span>
-                      {isUrdu
+                      {isTopicalLabel
+                        ? isUrdu
+                          ? 'Istemal aur Ajza ki Warnings'
+                          : 'Ingredient & Usage Warnings'
+                        : isUrdu
                         ? 'Sugar, Sodium aur Warnings'
                         : 'Sugar, Sodium & Additive Warnings'}
                     </span>
