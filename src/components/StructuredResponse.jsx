@@ -17,6 +17,7 @@ import {
   Copy,
   Check,
   MessageSquarePlus,
+  AlertOctagon,
 } from 'lucide-react';
 
 const FOLLOW_UP_CHIPS = {
@@ -502,7 +503,26 @@ export function StructuredResponse({
           </div>
         )}
 
-        {/* Questions to Ask Your Doctor */}
+        {/* What Happens If Used in Excess? */}
+        {data.excessEffects?.length > 0 && (
+          <div className="excess-effects-box">
+            <div className="section-heading excess-effects-heading">
+              <AlertOctagon size={15} />
+              <span>
+                {isUrdu
+                  ? 'Zyada Istemal Se Kya Asar Hota Hai?'
+                  : 'What Happens If Used in Excess?'}
+              </span>
+            </div>
+            <ul className="excess-effects-list">
+              {data.excessEffects.map((effect, idx) => (
+                <li key={idx}>{effect}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Questions to Ask Your Doctor (Direct Q&A) */}
         {data.questionsForDoctor?.length > 0 && (
           <div className="doctor-questions-box">
             <div className="section-heading section-heading--teal">
@@ -511,11 +531,24 @@ export function StructuredResponse({
                 {isUrdu ? 'Doctor se Poochne ke Liye Sawalat' : 'Questions to Ask Your Doctor'}
               </span>
             </div>
-            <ol className="questions-list">
-              {data.questionsForDoctor.map((q, idx) => (
-                <li key={idx}>{q}</li>
-              ))}
+            <ol className="qa-list">
+              {data.questionsForDoctor.map((item, idx) => {
+                const isObj = item && typeof item === 'object';
+                const question = isObj ? item.question : item;
+                const answer = isObj ? item.answer : '';
+                return (
+                  <li key={idx} className="qa-item">
+                    <div className="qa-question">{question}</div>
+                    {answer && <div className="qa-answer">{answer}</div>}
+                  </li>
+                );
+              })}
             </ol>
+            <p className="qa-footer-note">
+              {isUrdu
+                ? 'Note: Yeh aam maloomat hain—apni sehat ke mutabiq sahi mashware ke liye hamesha apne doctor se tasdeeq karein.'
+                : 'Note: These answers offer general guidance—always confirm with your doctor for personal medical advice.'}
+            </p>
           </div>
         )}
 

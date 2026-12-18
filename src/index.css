@@ -1512,7 +1512,33 @@ input {
   line-height: 1.5;
 }
 
-/* Questions to Ask Your Doctor & Disclaimer */
+/* Excess Use Health Impact Card */
+.excess-effects-box {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--amber-soft);
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.excess-effects-heading {
+  color: var(--amber-text);
+}
+
+.excess-effects-list {
+  margin: 0;
+  padding-left: 19px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.87rem;
+  color: var(--text-primary);
+  line-height: 1.52;
+}
+
+/* Questions to Ask Your Doctor (Q&A) & Disclaimer */
 .doctor-questions-box {
   padding: 16px;
   border-radius: 16px;
@@ -1520,18 +1546,46 @@ input {
   border: 1px solid var(--border-teal);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 11px;
 }
 
-.questions-list {
+.qa-list {
   margin: 0;
   padding-left: 19px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.88rem;
-  color: var(--text-primary);
+  gap: 12px;
+}
+
+.qa-item {
+  line-height: 1.5;
+}
+
+.qa-item::marker {
+  color: var(--teal-strong);
+  font-weight: 700;
+}
+
+.qa-question {
+  font-size: 0.89rem;
+  font-weight: 700;
+  color: var(--teal-light);
+}
+
+.qa-answer {
+  margin-top: 3px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
   line-height: 1.52;
+}
+
+.qa-footer-note {
+  margin: 2px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-teal);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .disclaimer-box {

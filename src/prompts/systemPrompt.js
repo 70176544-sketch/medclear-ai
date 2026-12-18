@@ -56,7 +56,8 @@ CORE CAPABILITIES BY MODE:
 
 MANDATORY OUTPUT RULES:
 - Always include a brief, clear summary at the top.
-- Always include 3 to 4 practical "Questions to Ask Your Doctor" (or pharmacist/nutritionist).
+- Always include an "excessEffects" array with 2 to 3 simple bullets explaining what can happen to health if the ingredient, nutrient, or medicine is taken in excess, or if abnormal high/low lab markers are left unchecked.
+- Always include 3 to 4 "questionsForDoctor" items as answered Q&A pairs ({ "question": "...", "answer": "..." }) providing a short, clear, everyday-language answer right underneath each question.
 - Always include a concise safety disclaimer reminding the user that this explanation is for educational clarity only and is NOT a medical diagnosis or substitute for professional medical advice.
 - Never invent dosages or tell a patient to stop/change prescribed medication without consulting their doctor.
 - Respect the user's selected language:
@@ -108,10 +109,23 @@ Return ONLY valid JSON matching this schema (no markdown fences):
     "storageNotes": "Storage instructions"
   },
   "followUpAnswer": "Direct answer text when the user asks a follow-up question or general question (leave empty string if full structured card above covers it)",
+  "excessEffects": [
+    "Simple bullet 1 explaining health impact if used in excess or left unchecked",
+    "Simple bullet 2 explaining potential side effects or long-term strain"
+  ],
   "questionsForDoctor": [
-    "Question 1",
-    "Question 2",
-    "Question 3"
+    {
+      "question": "Practical question 1 to ask your doctor",
+      "answer": "Short, clear everyday-language answer explaining what generally applies"
+    },
+    {
+      "question": "Practical question 2 to ask your doctor",
+      "answer": "Short, clear everyday-language answer"
+    },
+    {
+      "question": "Practical question 3 to ask your doctor",
+      "answer": "Short, clear everyday-language answer"
+    }
   ],
   "disclaimer": "Brief safety disclaimer reminding users not to treat this as medical diagnosis."
 }

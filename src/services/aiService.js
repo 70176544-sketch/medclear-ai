@@ -150,18 +150,61 @@ function getSampleResponse(sampleId, language) {
       labMarkers: [],
       labelAnalysis: null,
       followUpAnswer: '',
-      questionsForDoctor: isUrdu
+      excessEffects: isUrdu
         ? [
-            'Kya bukhar utarne par Paracetamol band kar sakte hain ya 5 din jari rakhni hai?',
-            'Agar 3 din mein bukhar ya gale ka dard kam na ho toh kab dobara dikhana chahiye?',
-            'Kya Azithromycin ke sath dahi ya probiotic lena behtar rahega?',
-            'Kya in dawaiyon ke darmiyan kisi aur dawai se interaction toh nahi hai?',
+            'Paracetamol ki zyada miqdar (din mein 4,000mg se upar ya bar-bar double dose) jigar (liver) par bhari bojh daal sakti hai.',
+            'Azithromycin zaroorat se zyada ya baghair mashware ke lene se pait kharab ho sakta hai aur antibiotic resistance barh sakti hai.',
+            'Pantoprazole ya Cetirizine ki extra goliyan lene se susti, chakkar ya maiday ke hazme mein rukawat aa sakti hai.',
           ]
         : [
-            'If my fever settles early, should I stop Paracetamol and only take it as needed?',
-            'When should I follow up if fever or throat pain lasts beyond 3 days?',
-            'Should I finish the full 3-day Azithromycin course even if I feel better on day 2?',
-            'Do any of these medicines interact with supplements or regular medications I already take?',
+            'Taking Paracetamol too frequently or above daily limits can strain or injure the liver.',
+            'Overusing Azithromycin without medical need can trigger stomach upset and build antibiotic resistance.',
+            'Extra doses of Cetirizine or Pantoprazole can increase drowsiness, dizziness, or digestive discomfort.',
+          ],
+      questionsForDoctor: isUrdu
+        ? [
+            {
+              question: 'Kya bukhar utarne par Paracetamol band kar sakte hain?',
+              answer:
+                'Aam taur par Paracetamol bukhar ya dard ke liye hoti hai, is liye bukhar bilkul theek hone par aksar sirf zaroorat par li jati hai.',
+            },
+            {
+              question: 'Agar 3 din mein bukhar kam na ho toh kab dobara dikhana chahiye?',
+              answer:
+                'Agar 48–72 ghante baad bhi tez bukhar rahe ya saans lene/nigalne mein mushkil ho toh dobara doctor se checkup zaroori hota hai.',
+            },
+            {
+              question: 'Kya Azithromycin ka 3 din ka course poora karna zaroori hai?',
+              answer:
+                'Haan, antibiotics ka poora course mukammal karna chahiye taake infection dobara wapas na aaye, chahe tabiyat pehle behtar lage.',
+            },
+            {
+              question: 'Kya in dawaiyon ke darmiyan kisi aur dawai se interaction ho sakta hai?',
+              answer:
+                'Kuch painkillers ya cold syrups mein pehle se Paracetamol shamil hoti hai, is liye double dose se bachne ke liye har label check karein.',
+            },
+          ]
+        : [
+            {
+              question: 'If my fever settles early, should I stop Paracetamol and only take it as needed?',
+              answer:
+                'Paracetamol is generally used for symptom relief, so once fever and body aches resolve, many doctors allow taking it only when needed.',
+            },
+            {
+              question: 'When should I follow up if fever or throat pain lasts beyond 3 days?',
+              answer:
+                'If high fever persists past 48–72 hours or swallowing/breathing gets harder, a prompt re-evaluation helps rule out worsening infection.',
+            },
+            {
+              question: 'Should I finish the full 3-day Azithromycin course even if I feel better on day 2?',
+              answer:
+                'Yes—antibiotic courses are usually completed in full as prescribed so lingering bacteria do not rebound.',
+            },
+            {
+              question: 'Do any of these medicines interact with other painkillers or cold remedies?',
+              answer:
+                'Many multi-symptom cold syrups already contain Paracetamol, so avoid stacking them to prevent accidental overdose.',
+            },
           ],
       disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
     };
@@ -289,18 +332,61 @@ function getSampleResponse(sampleId, language) {
           ],
       labelAnalysis: null,
       followUpAnswer: '',
-      questionsForDoctor: isUrdu
+      excessEffects: isUrdu
         ? [
-            'Kya mere halka sa kam Hemoglobin ke liye Iron ya Ferritin test karwana zaroori hai?',
-            'WBC aur Neutrophils barhne ki wajah kya koi haliya bukhar ya bacterial infection ho sakta hai?',
-            'Kya mujhe diet ya iron supplement mein koi tabdeeli karni chahiye?',
-            'Kitne hafton baad repeat CBC test karwana munasib hoga?',
+            'Agar kam Hemoglobin aur HCT ko nazarandaz kiya jaye toh musalsal thakan, kamzori aur saans phoolne ki shikayat barh sakti hai.',
+            'Barha hua WBC aur Neutrophils agar baghair ilaaj ke barhta rahe toh kisi chhupe hue infection ya sujan ke tezi se phailne ka khatra rehta hai.',
+            'Khud se baghair test ke zyada Iron supplements lene se qabz, maiday mein dard ya jism mein iron ki zyadati ho sakti hai.',
           ]
         : [
-            'Should we check Iron, Ferritin, or Vitamin B12 levels to clarify the mildly low Hemoglobin?',
-            'Do the slightly elevated WBC and Neutrophils fit with my recent symptoms or an active infection?',
-            'Do I need any dietary changes or supplements right now, or just monitoring?',
-            'When would you recommend repeating the CBC to make sure counts return to baseline?',
+            'Leaving low Hemoglobin and Hematocrit unchecked can worsen ongoing fatigue, dizziness, and shortness of breath.',
+            'Persistently elevated WBC and Neutrophils without follow-up may allow an underlying infection or inflammation to linger.',
+            'Taking high-dose iron supplements unnecessarily without testing can cause stomach upset, constipation, or excess iron buildup.',
+          ],
+      questionsForDoctor: isUrdu
+        ? [
+            {
+              question: 'Kya kam Hemoglobin ke liye Iron ya Ferritin test karwana zaroori hai?',
+              answer:
+                'Haan, Ferritin aur Iron tests se pata chalta hai ke kam Hemoglobin ki wajah iron ki kami hai ya koi aur sabab.',
+            },
+            {
+              question: 'WBC aur Neutrophils barhne ki kya wajah ho sakti hai?',
+              answer:
+                'Yeh aam taur par tab barhte hain jab jism kisi haliya infection, gale ki kharabi ya sujan ka muqabla kar raha ho.',
+            },
+            {
+              question: 'Kya mujhe diet ya supplement mein koi tabdeeli karni chahiye?',
+              answer:
+                'Palak, daalein, anday aur Vitamin C wali ghiza madadgar hoti hain, lekin iron ki goli doctor ke mashware ke baad shuru karein.',
+            },
+            {
+              question: 'Kitne hafton baad repeat CBC test karwana munasib hoga?',
+              answer:
+                'Aksar doctors infection theek hone ke 2 se 4 hafton baad repeat CBC dekhna pasand karte hain taake counts ki wapsi check ho sake.',
+            },
+          ]
+        : [
+            {
+              question: 'Should we check Iron, Ferritin, or Vitamin B12 levels to clarify the mildly low Hemoglobin?',
+              answer:
+                'Yes—Iron, Ferritin, and B12 panels pinpoint whether low Hemoglobin comes from a simple nutrient deficiency or recovery from illness.',
+            },
+            {
+              question: 'Do the slightly elevated WBC and Neutrophils fit with an active infection?',
+              answer:
+                'Mildly raised WBC and Neutrophils often reflect your immune system actively clearing a bacterial or acute inflammatory trigger.',
+            },
+            {
+              question: 'Do I need dietary changes or iron supplements right now?',
+              answer:
+                'Iron-rich foods (beans, leafy greens, lean meats) paired with Vitamin C are safe daily steps, while targeted supplements work best once deficiency is confirmed.',
+            },
+            {
+              question: 'When should we repeat the CBC to make sure counts return to baseline?',
+              answer:
+                'Clinicians commonly recheck a CBC in 2 to 4 weeks after symptoms settle to confirm white cells normalize and Hemoglobin recovers.',
+            },
           ],
       disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
     };
@@ -376,18 +462,61 @@ function getSampleResponse(sampleId, language) {
             'Store in a cool, dry place below 25°C away from direct sunlight. Consume within 24 hours once opened.',
         },
     followUpAnswer: '',
-    questionsForDoctor: isUrdu
+    excessEffects: isUrdu
       ? [
-          'Kya mere blood sugar ya diabetes ke hisaab se rozana itni added sugar lena theek hai?',
-          'High blood pressure ke sath din bhar mein total sodium ki limit kitni rakhni chahiye?',
-          'Agar mujhe mild nut ya dairy sensitivity ho toh kya trace-facility warning se parhez zaroori hai?',
-          'Is ke bajaye kaunsa low-sugar healthy snack behtar rahega?',
+          'Rozana 16g jaisi zyada added sugar lene se wazan barhne, blood sugar mein tezi se utar-charhao aur Type 2 diabetes ka khatra barh sakta hai.',
+          '310mg sodium aur saturated fat ki musalsal zyadati blood pressure ko barha kar dil (heart) par izafi dabao daal sakti hai.',
+          'Milk, Soy ya Peanuts se hassasiyat (allergy) hone par thori si miqdar bhi skin rash, soojan ya saans ki takleef paida kar sakti hai.',
         ]
       : [
-          'Does 16g of added sugar fit safely within my daily blood-sugar or weight goals?',
-          'Given the 310mg sodium, how should I balance sodium in my other meals if I watch my blood pressure?',
-          'If I have a food allergy, should I avoid products made in shared tree-nut/wheat facilities?',
-          'What lower-sugar, higher-fiber snack alternatives would you recommend?',
+          'Frequent intake of high added sugar (16g per small bar) can drive weight gain, energy crashes, and insulin resistance over time.',
+          'Excess sodium (310mg) combined with saturated fat (3.5g) can gradually raise blood pressure and add cardiovascular strain.',
+          'For anyone sensitive to Milk, Soy, or Peanuts, even small traces can trigger allergic reactions ranging from hives to breathing trouble.',
+        ],
+    questionsForDoctor: isUrdu
+      ? [
+          {
+            question: 'Kya mere blood sugar ke hisaab se rozana itni added sugar lena theek hai?',
+            answer:
+              'Rozana ke istemal ke liye 16g added sugar kafi zyada hai—behtar hai ise sirf kabhi kabhar aadhi ya ek choti serving tak mehdood rakhein.',
+          },
+          {
+            question: 'High blood pressure ke sath din bhar mein sodium ki limit kitni rakhni chahiye?',
+            answer:
+              'Aksar heart guidelines rozana total sodium 1,500–2,300mg se kam rakhne ka mashwara deti hain, is liye is bar ke baad baqi khane mein namak kam rakhein.',
+          },
+          {
+            question: 'Kya shared-facility (Tree Nuts / Wheat) warning se parhez zaroori hai?',
+            answer:
+              'Agar aapko severe ya anaphylactic allergy hai toh shared-facility products se bachna zaroori hota hai; mild sensitivity par apne doctor se tasdeeq karein.',
+          },
+          {
+            question: 'Is ke bajaye kaunsa low-sugar healthy snack behtar rahega?',
+            answer:
+              'Unsweetened dahi ke sath berries, bhunay hue chane ya muthi bhar sada badam/akhrot kam sugar aur behtar fiber dete hain.',
+          },
+        ]
+      : [
+          {
+            question: 'Does 16g of added sugar fit safely within my daily blood-sugar or weight goals?',
+            answer:
+              'For everyday snacking, 16g of added sugar (~4 teaspoons) is high; keeping it as an occasional treat helps avoid blood-sugar spikes.',
+          },
+          {
+            question: 'How should I balance 310mg of sodium if I watch my blood pressure?',
+            answer:
+              'Most heart-health guidelines aim under 1,500–2,300mg of sodium per day, so pair this snack with fresh, low-salt meals later in the day.',
+          },
+          {
+            question: 'Should I avoid products made in shared tree-nut/wheat facilities?',
+            answer:
+              'If you have a severe allergy, cross-contact warnings matter—avoid shared-equipment snacks unless your allergist confirms otherwise.',
+          },
+          {
+            question: 'What lower-sugar, higher-fiber snack alternatives work better?',
+            answer:
+              'Plain nuts with fresh fruit, roasted chickpeas, or plain Greek yogurt offer steady energy and protein without heavy added sugar.',
+          },
         ],
     disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
   };
@@ -625,16 +754,49 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
       followUpAnswer: isUrdu
         ? 'Tip: Aap tasveer ka text likh kar bhej sakte hain (maslan "Tab Paracetamol 500mg BD PC") toh main foran schedule bana doonga.'
         : 'Tip: You can type or paste key lines from the photo (for example, medicine names with OD/BD/TID or lab values) and I will structure them immediately.',
-      questionsForDoctor: isUrdu
+      excessEffects: isUrdu
         ? [
-            'Kya aap har dawai ka naam aur khane se pehle/baad ka waqt saaf likh sakte hain?',
-            'Yeh dawaiyan kitne din tak leni hain?',
-            'Agar koi side effect mehsoos ho toh kya karna chahiye?',
+            'Baghair tasdeeq ke zyada miqdar mein dawaiyan lene se maiday, jigar ya gurdon par izafi bojh par sakta hai.',
+            'Food labels mein chhupi sugar aur namak ka musalsal zyada istemal blood pressure aur wazan barha sakta hai.',
           ]
         : [
-            'Could you confirm the exact strength and mealtime timing for each item on this document?',
-            'How long should this plan be followed before a review?',
-            'Are there any warning signs that mean I should contact the clinic sooner?',
+            'Taking unverified or extra medication doses can strain your stomach, liver, or kidneys.',
+            'Regularly overlooking hidden sodium or added sugars on labels can elevate blood pressure and blood sugar over time.',
+          ],
+      questionsForDoctor: isUrdu
+        ? [
+            {
+              question: 'Kya har dawai ka naam aur khane se pehle/baad ka waqt confirm karna zaroori hai?',
+              answer:
+                'Haan, kuch dawaiyan khali pait behtar asar karti hain jabke kuch khane ke baad maiday ko mehfooz rakhti hain.',
+            },
+            {
+              question: 'Course kitne din tak jari rakhna hota hai?',
+              answer:
+                'Antibiotics aksar poore din mukammal karne hote hain jabke dard/bukhar ki dawaiyan alamat kam hone par band ki ja sakti hain.',
+            },
+            {
+              question: 'Agar koi side effect mehsoos ho toh kya karein?',
+              answer:
+                'Halki susti ya pait kharab ho toh pharmacist se mashwara karein, aur rash ya saans ki takleef par foran clinic jayein.',
+            },
+          ]
+        : [
+            {
+              question: 'Should I confirm exact strength and mealtime timing for each item?',
+              answer:
+                'Yes—some medicines absorb best on an empty stomach while others need food to prevent stomach irritation.',
+            },
+            {
+              question: 'How long should this plan be followed before a review?',
+              answer:
+                'Antibiotics usually require finishing the full course, whereas symptom-relief items are often paused once you recover.',
+            },
+            {
+              question: 'What warning signs mean I should contact the clinic sooner?',
+              answer:
+                'Seek prompt care for allergic rashes, swelling, persistent vomiting, or worsening symptoms after 48–72 hours.',
+            },
           ],
       disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
     };
@@ -704,16 +866,49 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
       labMarkers: [],
       labelAnalysis: null,
       followUpAnswer: answer,
-      questionsForDoctor: isUrdu
+      excessEffects: isUrdu
         ? [
-            'Kya meri mojooda alamat ke hisaab se is schedule ya report mein koi tabdeeli zaroori hai?',
-            'Kya koi aisi khurak ya dawai hai jis se parhez karna chahiye?',
-            'Agla follow-up kab rakhna chahiye?',
+            'Kisi bhi dawai ki double dose lene ya had se zyada istemal karne se side effects aur organ strain ka khatra barh jata hai.',
+            'Abnormal lab markers ya high sugar/sodium products ko lambe arse tak ignore karne se blood pressure ya metabolic masail barh sakte hain.',
           ]
         : [
-            'Given my specific symptoms, does this change what I should do next?',
-            'Are there foods, drinks, or other medicines I should space apart?',
-            'What warning signs mean I should seek care sooner than my scheduled follow-up?',
+            'Doubling doses or exceeding recommended medicine limits increases the risk of stomach, liver, or kidney side effects.',
+            'Leaving out-of-range lab values or excess sugar/sodium habits unchecked can gradually strain heart and metabolic health.',
+          ],
+      questionsForDoctor: isUrdu
+        ? [
+            {
+              question: 'Kya meri mojooda alamat ke hisaab se is schedule mein koi tabdeeli zaroori hai?',
+              answer:
+                'Aam taur par schedule sirf tab badla jata hai jab koi side effect aaye ya alamat mukammal tor par badal jayein.',
+            },
+            {
+              question: 'Kya koi aisi khurak ya dawai hai jis se parhez karna chahiye?',
+              answer:
+                'Alcohol, zyada mirch-masalay wala khana aur bina mashware ke extra painkillers se parhez karna mehfooz rehta hai.',
+            },
+            {
+              question: 'Agla follow-up kab rakhna chahiye?',
+              answer:
+                'Agar tabiyat 2–3 din mein behtar na ho ya koi nayi alamat zahir ho toh foran rabta karna behtar hai.',
+            },
+          ]
+        : [
+            {
+              question: 'Given my specific symptoms, does this change what I should do next?',
+              answer:
+                'Your clinician adjusts plans based on symptom progression, so share any changes at your next check-in.',
+            },
+            {
+              question: 'Are there foods, drinks, or other medicines I should space apart?',
+              answer:
+                'Spacing stomach-protecting medicines before meals and avoiding duplicate over-the-counter pain relievers keeps treatment safe.',
+            },
+            {
+              question: 'What warning signs mean I should seek care sooner?',
+              answer:
+                'High persistent fever, allergic skin rash, breathing trouble, or severe dizziness warrant prompt medical attention.',
+            },
           ],
       disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
     };
@@ -738,16 +933,49 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
       labMarkers: [],
       labelAnalysis: null,
       followUpAnswer: '',
-      questionsForDoctor: isUrdu
+      excessEffects: isUrdu
         ? [
-            'Kya in dawaiyon ko ek sath liya ja sakta hai ya waqfa rakhna zaroori hai?',
-            'Agar koi khurak miss ho jaye toh kya karna chahiye?',
-            'Har dawai ka course kitne din tak poora karna hai?',
+            'Muqarrar miqdar se zyada goliyan lene se maiday mein jalan, chakkar ya jigar/gurdon par izafi dabao par sakta hai.',
+            'Antibiotic ya regular dawai ko waqt se pehle band karne ya double dose lene se asar kam ya side effects zyada ho sakte hain.',
           ]
         : [
-            'Can these medicines be taken together, or should any be spaced apart?',
-            'What should I do if I miss a scheduled dose?',
-            'Which medicines should be completed fully vs. stopped once symptoms resolve?',
+            'Taking more than the prescribed daily doses can cause stomach irritation, drowsiness, or strain on the liver and kidneys.',
+            'Doubling missed doses or taking duplicate medicines with the same active ingredient raises overdose risk.',
+          ],
+      questionsForDoctor: isUrdu
+        ? [
+            {
+              question: 'Kya in dawaiyon ko ek sath liya ja sakta hai ya waqfa rakhna zaroori hai?',
+              answer:
+                'Aksar AC (khane se pehle) dawaiyan nashtay se 30 minute pehle aur PC dawaiyan khane ke baad alag li jati hain.',
+            },
+            {
+              question: 'Agar koi khurak miss ho jaye toh kya karna chahiye?',
+              answer:
+                'Yaad aane par ek dose lein, lekin agar agli dose ka waqt qareeb ho toh chhor dein—kabhi double dose na lein.',
+            },
+            {
+              question: 'Har dawai ka course kitne din tak poora karna hai?',
+              answer:
+                'Antibiotics ka poora course mukammal karein, jabke fever/pain medicines aksar alamat theek hone par band ki ja sakti hain.',
+            },
+          ]
+        : [
+            {
+              question: 'Can these medicines be taken together, or should any be spaced apart?',
+              answer:
+                'Before-meal (AC) medicines are typically taken 30 minutes prior to eating, while after-meal (PC) medicines follow food.',
+            },
+            {
+              question: 'What should I do if I miss a scheduled dose?',
+              answer:
+                'Take it when remembered unless your next dose is near; skip the missed one and never take two doses together.',
+            },
+            {
+              question: 'Which medicines should be completed fully vs. stopped once symptoms resolve?',
+              answer:
+                'Complete prescribed antibiotic courses in full, while symptom-relief tablets are generally stopped once you recover.',
+            },
           ],
       disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
     };
@@ -774,16 +1002,49 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
         : isUrdu
         ? 'Sample format: Hemoglobin 11.1, WBC 12.4, Platelets 245, HbA1c 6.1'
         : 'Example format: Hemoglobin 11.1 g/dL, WBC 12.4, Platelets 245, HbA1c 6.1%',
-      questionsForDoctor: isUrdu
+      excessEffects: isUrdu
         ? [
-            'Mere lab ki apni reference range ke mutabiq kaunse numbers ahem hain?',
-            'Kya in nataij ko meri mojooda alamat ya pichli reports se mila kar dekha ja sakta hai?',
-            'Kya koi mazeed confirmatory test karwana hoga?',
+            'High ya low lab markers ko lambe arse tak baghair follow-up chhorne se thakan, blood sugar ya heart/kidney strain barh sakta hai.',
+            'Sirf ek report dekh kar khud se high-dose supplements ya dawai shuru karne se naye side effects ho sakte hain.',
           ]
         : [
-            'How do these numbers compare with my lab’s exact reference range and my previous results?',
-            'Do any out-of-range values explain how I have been feeling recently?',
-            'Should we repeat any test or order a follow-up panel?',
+            'Leaving persistently high or low lab values unaddressed can allow fatigue, metabolic shifts, or organ strain to progress silently.',
+            'Self-treating an abnormal result with high-dose supplements without medical review can mask symptoms or cause toxicity.',
+          ],
+      questionsForDoctor: isUrdu
+        ? [
+            {
+              question: 'Mere lab ki apni reference range ke mutabiq kaunse numbers ahem hain?',
+              answer:
+                'Har lab ki machine aur umar ke hisaab se range thori mukhtalif hoti hai, is liye doctor aapki report ke printed ranges se mawazna karte hain.',
+            },
+            {
+              question: 'Kya in nataij ko meri mojooda alamat ya pichli reports se mila kar dekha ja sakta hai?',
+              answer:
+                'Haan, ek single test se zyada zaroori yeh hota hai ke waqt ke sath values upar ja rahi hain ya behtar ho rahi hain.',
+            },
+            {
+              question: 'Kya koi mazeed confirmatory test karwana hoga?',
+              answer:
+                'Mamooli farq par aksar kuch hafton baad sirf repeat test ya ek targeted check (jaise Iron ya HbA1c) kafi hota hai.',
+            },
+          ]
+        : [
+            {
+              question: 'How do these numbers compare with my lab’s exact reference range and previous results?',
+              answer:
+                'Each laboratory calibrates slightly different limits, and your multi-month trend often matters more than one isolated reading.',
+            },
+            {
+              question: 'Do any out-of-range values explain how I have been feeling recently?',
+              answer:
+                'Mildly low oxygen-carrying or elevated immune markers often align with fatigue or recent infections.',
+            },
+            {
+              question: 'Should we repeat any test or order a follow-up panel?',
+              answer:
+                'Mild borderline changes are commonly rechecked in a few weeks or paired with a focused follow-up test.',
+            },
           ],
       disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
     };
@@ -802,19 +1063,72 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
     labMarkers: [],
     labelAnalysis,
     followUpAnswer: '',
-    questionsForDoctor: isUrdu
+    excessEffects: isUrdu
       ? [
-          'Kya meri sehat (sugar, BP ya allergy) ke hisaab se yeh product munasib hai?',
-          'Is product ki din bhar mein kitni serving safe rahegi?',
-          'Is ke bajaye koi kam sugar ya kam namak wala mutabadil kya ho sakta hai?',
+          'Zyada sugar aur refined fats ka rozana istemal wazan barhne, susti aur blood sugar ke masail ka bais ban sakta hai.',
+          'Izafi sodium (namak) blood pressure barha kar dil aur gurdon par bojh daal sakta hai.',
+          'Mojood allergens se hassasiyat wale afraad mein choti miqdar bhi allergic reaction kar sakti hai.',
         ]
       : [
-          'Does this product fit safely with my blood sugar, blood pressure, or allergy profile?',
-          'What portion size makes sense if I include it occasionally?',
-          'What lower-sugar or lower-sodium alternatives would you suggest?',
+          'Regular excess intake of added sugars and saturated fats can contribute to weight gain, energy crashes, and elevated blood sugar.',
+          'High sodium intake over time can raise blood pressure and place extra strain on the heart and kidneys.',
+          'Even small amounts of listed allergens can trigger reactions in sensitive individuals.',
+        ],
+    questionsForDoctor: isUrdu
+      ? [
+          {
+            question: 'Kya meri sehat (sugar, BP ya allergy) ke hisaab se yeh product munasib hai?',
+            answer:
+              'High sugar ya high sodium wali cheezein rozana ke bajaye sirf kabhi kabhar thori miqdar mein lena mehfooz rehta hai.',
+          },
+          {
+            question: 'Is product ki din bhar mein kitni serving safe rahegi?',
+            answer:
+              'Ek single labeled serving ke andar rehna aur baqi din sada, kam namak aur kam cheeni wali ghiza lena behtar hai.',
+          },
+          {
+            question: 'Is ke bajaye koi kam sugar ya kam namak wala mutabadil kya ho sakta hai?',
+            answer:
+              'Taza phal, unsweetened nuts, ya ghar ki bani sada snacks behtar fiber aur kam sodium deti hain.',
+          },
+        ]
+      : [
+          {
+            question: 'Does this product fit safely with my blood sugar, blood pressure, or allergy profile?',
+            answer:
+              'Products flagged for high sugar, sodium, or allergens are best kept occasional and avoided if you react to any listed ingredient.',
+          },
+          {
+            question: 'What portion size makes sense if I include it occasionally?',
+            answer:
+              'Sticking to one labeled serving and balancing the rest of your day with low-salt, low-sugar whole foods keeps intake in check.',
+          },
+          {
+            question: 'What lower-sugar or lower-sodium alternatives would you suggest?',
+            answer:
+              'Whole fruit, unsalted nuts, or minimally processed snacks deliver nutrients without heavy added sweeteners or sodium.',
+          },
         ],
     disclaimer: DISCLAIMERS[language] || DISCLAIMERS.en,
   };
+}
+
+function normalizeQuestions(rawQuestions) {
+  if (!Array.isArray(rawQuestions)) return [];
+  return rawQuestions
+    .map((item) => {
+      if (typeof item === 'string') {
+        const q = item.trim();
+        return q ? { question: q, answer: '' } : null;
+      }
+      if (item && typeof item === 'object') {
+        const question = String(item.question || item.q || '').trim();
+        const answer = String(item.answer || item.a || '').trim();
+        return question ? { question, answer } : null;
+      }
+      return null;
+    })
+    .filter(Boolean);
 }
 
 function buildValidGeminiHistory(history = []) {
@@ -950,9 +1264,10 @@ export async function analyzeMedicalInput({ text, imageFile, mode, language, his
       labMarkers: Array.isArray(parsed.labMarkers) ? parsed.labMarkers : [],
       labelAnalysis: parsed.labelAnalysis || null,
       followUpAnswer: parsed.followUpAnswer || '',
-      questionsForDoctor: Array.isArray(parsed.questionsForDoctor)
-        ? parsed.questionsForDoctor
+      excessEffects: Array.isArray(parsed.excessEffects)
+        ? parsed.excessEffects.map((item) => String(item || '').trim()).filter(Boolean)
         : [],
+      questionsForDoctor: normalizeQuestions(parsed.questionsForDoctor),
       disclaimer: parsed.disclaimer || DISCLAIMERS[language] || DISCLAIMERS.en,
     };
   } catch (error) {

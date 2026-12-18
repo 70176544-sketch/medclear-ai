@@ -77,10 +77,24 @@ function formatSummaryForClipboard(target) {
     );
   }
 
+  if (target.excessEffects?.length) {
+    parts.push(
+      'What Happens If Used in Excess?:\n' +
+        target.excessEffects.map((e) => `- ${e}`).join('\n')
+    );
+  }
+
   if (target.questionsForDoctor?.length) {
     parts.push(
       'Questions to Ask Your Doctor:\n' +
-        target.questionsForDoctor.map((q, i) => `${i + 1}. ${q}`).join('\n')
+        target.questionsForDoctor
+          .map((item, i) => {
+            if (item && typeof item === 'object') {
+              return `${i + 1}. ${item.question}${item.answer ? `\n   Answer: ${item.answer}` : ''}`;
+            }
+            return `${i + 1}. ${item}`;
+          })
+          .join('\n')
     );
   }
 
