@@ -1,48 +1,52 @@
 # MedClear AI
 
-**MedClear AI** is a modern, Gemini/ChatGPT-style medical clarity assistant built with React + Vite and powered by Google Gemini (`gemini-3.5-flash-lite` multimodal Vision + conversational follow-ups) alongside an out-of-the-box local demo mode. It helps patients and caregivers translate complex prescriptions, lab reports, and food/product labels into calm, plain-language guidance in **English** or **Roman Urdu**.
+**MedClear AI** — AI-powered health document reader & General Doctor assistant (English & Roman Urdu).
 
 - **Live Demo:** https://medclear-ai-three.vercel.app
-- **Demo Video (2 min):** [Watch / Download `medclear-demo-2min.mp4`](docs/medclear-demo-2min.mp4)
-- **Demo Video (30s Highlight):** [Watch 30s 1080p Demo (`docs/medclear-demo.mp4`)](docs/medclear-demo.mp4)
+- **2-Minute Demo Video (3.9 MB):** [Watch / Download `docs/medclear-demo-2min.mp4`](docs/medclear-demo-2min.mp4)
+- **30-Second Highlight Video:** [Watch `docs/medclear-demo.mp4`](docs/medclear-demo.mp4)
 
 ---
 
-## Features
+## Key Features
 
-- **Prescription, Lab Report & Product Label Reading (Image + Text)**:
-  - **Prescription Reader**: Converts shorthand (`OD`, `BD`, `TID`, `QID`, `HS`, `AC`, `PC`, `SOS`) into a visual 4-column **Morning / Afternoon / Evening / Night** Day Timeline with food-rule badges (`Before Meal`, `After Meal`, `Before Sleep`).
-  - **Lab Report Reader**: Flags markers as **Low / Normal / High** against general reference ranges with color-coded horizontal range bars and plain-language explanations.
-  - **Product Label Reader**: Extracts key ingredients, allergen pill badges, high sugar/sodium warnings, storage notes, and a quick **Safety Summary Meter**.
-- **English / Roman Urdu Toggle**: Switch seamlessly between English and everyday Roman Urdu in both structured reports and follow-up chat.
-- **Multi-Turn Conversational Chat & Follow-Up Quick Chips**: Ask follow-up questions freely or click mode-tailored quick chips (e.g., *"What if I miss a dose?"*, *"Explain in Roman Urdu"*, *"Any hidden allergens?"*) with full decoded report memory.
-- **Voice Read-Aloud (`Listen / Stop`)**: Built-in `window.speechSynthesis` narration button on every AI response card and follow-up bubble.
-- **History Drawer (`localStorage`)**: Saves your last 10 decoded sessions locally for one-click restoration, plus **Copy Summary** and **Clear Chat** actions and a Dark/Light medical theme toggle.
-- **Answered Doctor Q&As & Excess-Use Impact Card**: Every decoded card includes a **"What Happens If Used in Excess?"** warning card and 3–4 answered **"Questions to Ask Your Doctor"** Q&As with a safety disclaimer.
+- **Prescription Reader**: Accepts prescription images or pasted text and decodes medical shorthand (`OD`, `BD`, `TID`, `QID`, `HS`, `AC`, `PC`, `SOS`) into a plain-language 4-column **Morning / Afternoon / Evening / Night** timeline with food-rule badges.
+- **Lab Report Reader**: Analyzes CBC and lab report images/values via **Gemini 3.5 Flash-Lite Vision**, flagging markers as **Low / Normal / High** with color-coded horizontal reference range bars and plain-language explanations.
+- **Product Label Reader**: Supports both **food/nutrition labels** and **skincare/topical products** (`ceramide`, `moisturizer`, `serum`, `sunscreen`, `external use only`) with context-aware **What Happens If Used in Excess? / What Happens If Over-Applied?** impact cards, allergen/sensitizer badges, Safety Summary Meter, and answered Doctor Q&As.
+- **General Doctor Mode**: Text-first conversational consultation mode (with optional photo attachment) providing possible common causes, safe home-care tips, red-flag warning signs, and starter symptom chips.
+- **Multi-Turn Chat, Voice & Accessibility**:
+  - Multi-turn conversational follow-up chat with uploaded product/document memory and mode-specific quick chips.
+  - **Voice Read-Aloud (`Listen / Stop`)** using the browser's built-in `window.speechSynthesis` API.
+  - **History Drawer (`localStorage`)** saving the last 10 decoded sessions, plus one-click **Copy Summary**, **Clear Chat**, and Dark/Light theme toggle.
+  - **English / Roman Urdu** live output toggle across structured cards, follow-ups, and General Doctor responses.
+- **Resilient API Handling**: Automatic HTTP `503` / `429` exponential backoff retries (`fetchGeminiWithRetry`) with real HTTP error reporting and smart topical/food/medical local fallbacks.
 
 ---
 
 ## ML Pipeline (`ml/`)
 
-MedClear AI includes a standalone scikit-learn NLP pipeline in [`ml/`](ml/) for classifying medical text across `prescription`, `lab_report`, and `product_label`:
+MedClear AI includes a standalone scikit-learn text classifier in [`ml/`](ml/) that routes user inputs across `prescription`, `lab_report`, and `product_label`:
 
-- **Dataset**: [`ml/dataset.csv`](ml/dataset.csv) — **78 labeled examples** (26 per class; 58 train / 20 stratified validation split).
-- **Model Used**: `TF-IDF (1–2 n-grams) + LogisticRegression` ([`ml/train.py`](ml/train.py)).
-- **Latest Evaluation Metrics** ([`ml/metrics.json`](ml/metrics.json) • [`ml/results.txt`](ml/results.txt)):
+- **Dataset**: [`ml/dataset.csv`](ml/dataset.csv) — **78 curated samples** (26 per class; 58 train / 20 stratified validation split).
+- **Model**: `TF-IDF (1–2 n-grams) + LogisticRegression` ([`ml/train.py`](ml/train.py)).
+- **Evaluation Results** ([`ml/metrics.json`](ml/metrics.json) • [`ml/results.txt`](ml/results.txt)):
   - **Validation Accuracy**: **95.0%** (`0.9500`, macro F1 `0.95`, weighted F1 `0.95`)
   - **5-Fold Stratified CV Mean Accuracy**: **94.67%** (`0.9467 ± 0.0653`)
   - **Confusion Matrix** (`lab_report`, `prescription`, `product_label`): `[5, 0, 1]`, `[0, 7, 0]`, `[0, 0, 7]`
-- **Saved Artifacts**: `ml/mode_classifier.joblib`, `ml/tfidf_vectorizer.joblib`, `ml/logreg_model.joblib`
-- **How to Run**:
+- **Saved Artifacts**: `ml/mode_classifier.joblib`, `ml/tfidf_vectorizer.joblib`, `ml/logreg_model.joblib`, `ml/requirements.txt`, [`ml/README.md`](ml/README.md).
+- **Reproduce Training**:
   ```bash
   pip install -r ml/requirements.txt
   python ml/train.py
   ```
-  See [`ml/README.md`](ml/README.md) for full details.
 
 ---
 
-## Project Structure
+## Tech Stack & Project Structure
+
+- **Frontend & Hosting**: React 19, Vite, CSS Glassmorphism Dark/Light Themes, Vercel (`https://medclear-ai-three.vercel.app`)
+- **AI & Vision**: Google Gemini `gemini-3.5-flash-lite` (`v1beta` REST API + `inline_data` base64 image handling), Web Speech API (`window.speechSynthesis`)
+- **ML Pipeline**: Python, `scikit-learn`, `pandas`, `joblib`
 
 ```text
 medclear-ai/
@@ -53,6 +57,7 @@ medclear-ai/
 ├── vite.config.js
 ├── README.md
 ├── docs/
+│   ├── medclear-demo-2min.mp4
 │   └── medclear-demo.mp4
 ├── ml/
 │   ├── README.md
@@ -88,17 +93,17 @@ medclear-ai/
 
 ---
 
-## Getting Started (Frontend)
+## Local Setup
 
-1. **Install dependencies**
+1. **Install dependencies & run dev server**
 
    ```bash
-   npm install
+   npm install && npm run dev
    ```
 
-2. **Configure environment (optional)**
+2. **Configure Gemini API key (optional)**
 
-   Copy `.env.example` to `.env` and add your Google Gemini API key to enable live multimodal Vision & chat:
+   Copy `.env.example` to `.env` (never commit `.env` — it is excluded in `.gitignore`) and add your Gemini API key:
 
    ```bash
    cp .env.example .env
@@ -109,15 +114,9 @@ medclear-ai/
    VITE_GEMINI_MODEL=gemini-3.5-flash-lite
    ```
 
-   > If `VITE_GEMINI_API_KEY` is left empty, MedClear AI runs in **Local Demo Mode** with full 1-click sample support and local parsing.
+   > If `VITE_GEMINI_API_KEY` is omitted, MedClear AI runs in **Local Demo Mode** with 1-click samples and local parsing.
 
-3. **Run the development server**
-
-   ```bash
-   npm run dev
-   ```
-
-4. **Build for production**
+3. **Build for production**
 
    ```bash
    npm run build
@@ -127,4 +126,4 @@ medclear-ai/
 
 ## Disclaimer
 
-MedClear AI is an informational and educational tool designed to improve health literacy. It does **not** provide medical diagnosis, prescribe treatment, or replace consultation with a licensed doctor or pharmacist.
+MedClear AI is an educational health-literacy tool only. It does **not** provide formal medical diagnosis, prescribe treatment, or replace consultation with a licensed doctor or pharmacist.
