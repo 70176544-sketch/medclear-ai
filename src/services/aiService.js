@@ -2,7 +2,7 @@ import { buildSystemPrompt } from '../prompts/systemPrompt';
 import { SAMPLE_CARDS } from '../data/samples';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY?.trim();
-const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
 
 const DISCLAIMERS = {
   en: 'MedClear AI provides educational clarity only and does not replace a licensed doctor, pharmacist, or medical diagnosis. Always confirm medication changes or test interpretations with your healthcare provider.',
