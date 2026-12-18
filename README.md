@@ -3,7 +3,8 @@
 **MedClear AI** is a modern, Gemini/ChatGPT-style medical clarity assistant built with React + Vite and powered by Google Gemini (`gemini-3.5-flash-lite` multimodal Vision + conversational follow-ups) alongside an out-of-the-box local demo mode. It helps patients and caregivers translate complex prescriptions, lab reports, and food/product labels into calm, plain-language guidance in **English** or **Roman Urdu**.
 
 - **Live Demo:** https://medclear-ai-three.vercel.app
-- **Demo Video:** [Watch 30s 1080p Demo (`docs/medclear-demo.mp4`)](docs/medclear-demo.mp4)
+- **Demo Video (2 min):** [Watch / Download `medclear-demo-2min.mp4`](docs/medclear-demo-2min.mp4)
+- **Demo Video (30s Highlight):** [Watch 30s 1080p Demo (`docs/medclear-demo.mp4`)](docs/medclear-demo.mp4)
 
 ---
 
