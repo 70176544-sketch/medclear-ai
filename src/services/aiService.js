@@ -825,10 +825,15 @@ function buildValidGeminiHistory(history = []) {
     const contentText =
       msg.role === 'user'
         ? msg.text?.trim() || (msg.imageName ? `[Uploaded image: ${msg.imageName}]` : '')
+        : msg.followUpText?.trim()
+        ? msg.followUpText.trim()
         : msg.structured
         ? JSON.stringify({
             title: msg.structured.title,
             summary: msg.structured.summary,
+            prescriptionSchedule: msg.structured.prescriptionSchedule,
+            labMarkers: msg.structured.labMarkers,
+            labelAnalysis: msg.structured.labelAnalysis,
             followUpAnswer: msg.structured.followUpAnswer,
           })
         : msg.text?.trim() || '';
@@ -959,4 +964,121 @@ export async function analyzeMedicalInput({ text, imageFile, mode, language, his
       fallbackNotice: `Gemini API failed (${detailedMessage}). Showing local fallback below.`,
     };
   }
+}
+
+function buildFollowUpSystemPrompt(mode, language) {
+  const isUrdu = language === 'ur-roman';
+  const modeLabel =
+    mode === 'lab'
+      ? 'Lab Report Reader'
+      : mode === 'label'
+      ? 'Product Label Reader'
+      : 'Prescription Reader';
+
+  return `You are MedClear AI (${modeLabel}), a calm, empathetic, plain-language health literacy assistant.
+You are continuing a conversation about a medical document, lab report, or product label already decoded earlier in this chat history.
+
+INSTRUCTIONS:
+- Answer the user's follow-up question directly in natural, conversational ${
+    isUrdu
+      ? 'Roman Urdu (everyday Urdu written in English letters, keeping medicine/test names accurate)'
+      : 'plain English'
+  }.
+- Refer directly to the specific medicines, lab markers, values, or ingredients from the prior conversation when relevant.
+- Do NOT return JSON, code fences, or raw schema objects—respond with clean, readable paragraphs or short bullet points.
+- Keep it practical, reassuring, and educational (not a medical diagnosis). Remind the user to confirm any medication changes with their doctor or pharmacist.`;
+}
+
+function buildLocalFollowUpText({ question, mode, language, history }) {
+  const res = buildFollowUpOrCustomLocalResponse({
+    text: question,
+    imageFile: null,
+    mode,
+    language,
+    history,
+  });
+
+  if (res.followUpAnswer) {
+    return res.followUpAnswer;
+  }
+
+  const lines = [res.summary];
+  if (res.prescriptionSchedule?.length) {
+    lines.push(
+      res.prescriptionSchedule
+        .map(
+          (r) =>
+            `• ${r.medicine} (${r.shorthand}): Subah ${r.morning}, Dopahar ${r.afternoon}, Shaam ${r.evening}, Raat ${r.night} — ${r.foodRule}`
+        )
+        .join('\n')
+    );
+  }
+  if (res.labMarkers?.length) {
+    lines.push(
+      res.labMarkers.map((m) => `• ${m.marker}: ${m.value} [${m.status}] — ${m.explanation}`).join('\n')
+    );
+  }
+  if (res.labelAnalysis?.warnings?.length) {
+    lines.push(res.labelAnalysis.warnings.map((w) => `• ${w.nutrient} (${w.level}): ${w.detail}`).join('\n'));
+  }
+  return lines.filter(Boolean).join('\n\n');
+}
+
+export async function sendChatFollowUp({ question, mode, language, history = [] }) {
+  const trimmed = (question || '').trim();
+  if (!trimmed) {
+    throw new Error('Follow-up question cannot be empty.');
+  }
+
+  if (!GEMINI_API_KEY) {
+    await delay(500);
+    return {
+      mode,
+      source: 'demo',
+      text: buildLocalFollowUpText({ question: trimmed, mode, language, history }),
+    };
+  }
+
+  const recentHistory = buildValidGeminiHistory(history);
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    GEMINI_MODEL
+  )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: {
+        parts: [{ text: buildFollowUpSystemPrompt(mode, language) }],
+      },
+      contents: [...recentHistory, { role: 'user', parts: [{ text: trimmed }] }],
+      generation_config: {
+        temperature: 0.4,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => null);
+    const apiMessage =
+      errBody?.error?.message || response.statusText || 'Unknown Gemini API error';
+    console.error(`Gemini follow-up HTTP ${response.status}: ${apiMessage}`, errBody);
+    throw new Error(`Gemini API Error (HTTP ${response.status}): ${apiMessage}`);
+  }
+
+  const payload = await response.json();
+  const replyText = payload?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!replyText) {
+    const blockReason =
+      payload?.promptFeedback?.blockReason ||
+      payload?.candidates?.[0]?.finishReason ||
+      'Empty response from Gemini';
+    throw new Error(`Gemini returned no text (${blockReason})`);
+  }
+
+  return {
+    mode,
+    source: 'gemini',
+    text: replyText,
+  };
 }

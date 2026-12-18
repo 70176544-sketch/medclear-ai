@@ -1764,6 +1764,46 @@ input {
   gap: 10px;
 }
 
+.followup-chat-bubble {
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.followup-chat-bubble--error {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: var(--coral-soft);
+}
+
+.followup-chat-bubble--error .structured-mode-tag {
+  color: var(--coral-text);
+}
+
+.followup-bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.followup-bubble-head .structured-mode-tag {
+  margin-bottom: 0;
+}
+
+.followup-bubble-body {
+  font-size: 0.95rem;
+  line-height: 1.66;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .card-header-actions {
   display: flex;
   align-items: center;

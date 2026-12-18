@@ -1,5 +1,5 @@
-import React from 'react';
-import { User } from 'lucide-react';
+import React, { useState } from 'react';
+import { User, Sparkles, Volume2, Square, Copy, Check, AlertCircle } from 'lucide-react';
 import { StructuredResponse } from './StructuredResponse';
 
 export function ChatMessage({
@@ -10,6 +10,8 @@ export function ChatMessage({
   onFollowUpChip,
   isBusy,
 }) {
+  const [copiedBubble, setCopiedBubble] = useState(false);
+
   if (message.role === 'user') {
     return (
       <div className="chat-row chat-row--user chat-row--animate">
@@ -31,6 +33,16 @@ export function ChatMessage({
       </div>
     );
   }
+
+  const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const handleCopyFollowUp = async () => {
+    const ok = await onCopySummary?.(message.followUpText);
+    if (ok !== false) {
+      setCopiedBubble(true);
+      setTimeout(() => setCopiedBubble(false), 1800);
+    }
+  };
 
   return (
     <div className="chat-row chat-row--assistant chat-row--animate">
@@ -57,6 +69,51 @@ export function ChatMessage({
             <div className="shimmer-line shimmer-line--wide" />
             <div className="shimmer-line shimmer-line--mid" />
             <div className="shimmer-line shimmer-line--short" />
+          </div>
+        ) : message.followUpText ? (
+          <div
+            className={`followup-chat-bubble ${
+              message.isError ? 'followup-chat-bubble--error' : ''
+            }`}
+          >
+            <div className="followup-bubble-head">
+              <span className="structured-mode-tag">
+                {message.isError ? <AlertCircle size={13} /> : <Sparkles size={12} />}
+                <span>{message.isError ? 'Request Error' : 'MedClear AI • Follow-Up'}</span>
+              </span>
+
+              <div className="card-header-actions">
+                {!message.isError && (
+                  <span className="source-tag">
+                    {message.followUpSource === 'gemini' ? 'Gemini AI' : 'Smart Local Demo'}
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleCopyFollowUp}
+                  className={`card-action-btn ${copiedBubble ? 'card-action-btn--success' : ''}`}
+                  title="Copy reply"
+                >
+                  {copiedBubble ? <Check size={13} /> : <Copy size={13} />}
+                  <span>{copiedBubble ? 'Copied' : 'Copy'}</span>
+                </button>
+
+                {speechSupported && !message.isError && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleSpeak?.(message.id, message.followUpText)}
+                    className={`card-action-btn ${isSpeaking ? 'card-action-btn--speaking' : ''}`}
+                    title={isSpeaking ? 'Stop reading aloud' : 'Listen to reply'}
+                  >
+                    {isSpeaking ? <Square size={12} /> : <Volume2 size={14} />}
+                    <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="followup-bubble-body">{message.followUpText}</div>
           </div>
         ) : (
           <StructuredResponse

@@ -5,7 +5,7 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { ChatMessage } from './components/ChatMessage';
 import { InputBar } from './components/InputBar';
 import { HistoryDrawer } from './components/HistoryDrawer';
-import { analyzeMedicalInput } from './services/aiService';
+import { analyzeMedicalInput, sendChatFollowUp } from './services/aiService';
 
 const HISTORY_STORAGE_KEY = 'medclear-history';
 const MAX_HISTORY_SESSIONS = 10;
@@ -31,21 +31,26 @@ function sanitizeMessagesForStorage(messages) {
       imageName: m.imageName || '',
       language: m.language || 'en',
       structured: m.structured || null,
+      followUpText: m.followUpText || '',
+      followUpSource: m.followUpSource || '',
+      isError: Boolean(m.isError),
     }));
 }
 
-function formatSummaryForClipboard(structured) {
-  if (!structured) return '';
-  const parts = [structured.title, structured.summary];
+function formatSummaryForClipboard(target) {
+  if (!target) return '';
+  if (typeof target === 'string') return target;
 
-  if (structured.followUpAnswer) {
-    parts.push(structured.followUpAnswer);
+  const parts = [target.title, target.summary];
+
+  if (target.followUpAnswer) {
+    parts.push(target.followUpAnswer);
   }
 
-  if (structured.prescriptionSchedule?.length) {
+  if (target.prescriptionSchedule?.length) {
     parts.push(
       'Schedule:\n' +
-        structured.prescriptionSchedule
+        target.prescriptionSchedule
           .map(
             (r) =>
               `- ${r.medicine} (${r.shorthand}): Morning ${r.morning}, Afternoon ${r.afternoon}, Evening ${r.evening}, Night ${r.night} | ${r.foodRule}`
@@ -54,41 +59,42 @@ function formatSummaryForClipboard(structured) {
     );
   }
 
-  if (structured.labMarkers?.length) {
+  if (target.labMarkers?.length) {
     parts.push(
       'Lab Markers:\n' +
-        structured.labMarkers
+        target.labMarkers
           .map((m) => `- ${m.marker}: ${m.value} [${m.status}] (Ref: ${m.referenceRange})`)
           .join('\n')
     );
   }
 
-  if (structured.labelAnalysis?.warnings?.length) {
+  if (target.labelAnalysis?.warnings?.length) {
     parts.push(
       'Label Warnings:\n' +
-        structured.labelAnalysis.warnings
+        target.labelAnalysis.warnings
           .map((w) => `- ${w.nutrient} (${w.level}): ${w.detail}`)
           .join('\n')
     );
   }
 
-  if (structured.questionsForDoctor?.length) {
+  if (target.questionsForDoctor?.length) {
     parts.push(
       'Questions to Ask Your Doctor:\n' +
-        structured.questionsForDoctor.map((q, i) => `${i + 1}. ${q}`).join('\n')
+        target.questionsForDoctor.map((q, i) => `${i + 1}. ${q}`).join('\n')
     );
   }
 
-  if (structured.disclaimer) {
-    parts.push(`Note: ${structured.disclaimer}`);
+  if (target.disclaimer) {
+    parts.push(`Note: ${target.disclaimer}`);
   }
 
   return parts.filter(Boolean).join('\n\n');
 }
 
-function buildSpeechText(structured) {
-  if (!structured) return '';
-  return [structured.title, structured.summary, structured.followUpAnswer]
+function buildSpeechText(payload) {
+  if (!payload) return '';
+  if (typeof payload === 'string') return payload;
+  return [payload.title, payload.summary, payload.followUpAnswer]
     .filter(Boolean)
     .join('. ');
 }
@@ -170,23 +176,33 @@ export default function App() {
     };
   }, [imagePreview]);
 
-  const latestStructured = useMemo(() => {
+  const hasDecodedContext = useMemo(
+    () =>
+      messages.some(
+        (m) => m.role === 'assistant' && !m.isLoading && !m.isError && Boolean(m.structured)
+      ),
+    [messages]
+  );
+
+  const latestCopyable = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i].role === 'assistant' && !messages[i].isLoading && messages[i].structured) {
-        return messages[i].structured;
+      const m = messages[i];
+      if (m.role === 'assistant' && !m.isLoading && !m.isError) {
+        if (m.structured) return m.structured;
+        if (m.followUpText) return m.followUpText;
       }
     }
     return null;
   }, [messages]);
 
   const copyStructuredToClipboard = useCallback(
-    async (structuredTarget) => {
-      const target = structuredTarget || latestStructured;
+    async (explicitTarget) => {
+      const target = explicitTarget || latestCopyable;
       if (!target) return false;
       const text = formatSummaryForClipboard(target);
       try {
         await navigator.clipboard.writeText(text);
-        if (!structuredTarget) {
+        if (!explicitTarget) {
           setCopiedSummary(true);
           setTimeout(() => setCopiedSummary(false), 2000);
         }
@@ -195,11 +211,11 @@ export default function App() {
         return false;
       }
     },
-    [latestStructured]
+    [latestCopyable]
   );
 
   const handleToggleSpeak = useCallback(
-    (messageId, structured) => {
+    (messageId, payload) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
       if (speakingMessageId === messageId) {
@@ -207,7 +223,7 @@ export default function App() {
         return;
       }
 
-      const speechText = buildSpeechText(structured);
+      const speechText = buildSpeechText(payload);
       if (!speechText) return;
 
       window.speechSynthesis.cancel();
@@ -228,13 +244,19 @@ export default function App() {
   );
 
   const saveSessionToHistory = useCallback(
-    (sessionId, sessionMode, sessionLanguage, updatedMessages, latestResult) => {
+    (sessionId, sessionMode, sessionLanguage, updatedMessages, latestStructured) => {
       const sanitized = sanitizeMessagesForStorage(updatedMessages);
       if (sanitized.length === 0) return;
       const firstUser = sanitized.find((m) => m.role === 'user');
-      const title = latestResult?.title || firstUser?.text?.slice(0, 60) || 'MedClear Check';
+      const firstStructured = sanitized.find((m) => m.structured)?.structured;
+      const title =
+        latestStructured?.title ||
+        firstStructured?.title ||
+        firstUser?.text?.slice(0, 60) ||
+        'MedClear Check';
       const snippet =
-        latestResult?.summary?.slice(0, 96) ||
+        latestStructured?.summary?.slice(0, 96) ||
+        firstStructured?.summary?.slice(0, 96) ||
         firstUser?.text?.slice(0, 96) ||
         firstUser?.imageName ||
         '';
@@ -279,6 +301,7 @@ export default function App() {
     languageOverride,
     fileOverride,
     previewOverride,
+    forceFollowUp = false,
   } = {}) => {
     if (isLoading) return;
 
@@ -290,7 +313,9 @@ export default function App() {
 
     if (!finalText && !finalFile) return;
 
+    const isFollowUpTurn = forceFollowUp || (hasDecodedContext && !finalFile);
     const activeSessId = currentSessionId;
+
     const userMsg = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -319,55 +344,67 @@ export default function App() {
     setIsLoading(true);
 
     try {
-      const result = await analyzeMedicalInput({
-        text: finalText,
-        imageFile: finalFile,
-        mode: finalMode,
-        language: finalLanguage,
-        history: priorHistory,
-      });
-
       const resolvedLanguage = /explain in roman urdu/i.test(finalText)
         ? 'ur-roman'
         : finalLanguage;
 
-      const completedMessages = withPending.map((m) =>
-        m.id === loadingId
-          ? {
-              ...m,
-              isLoading: false,
-              structured: result,
-              language: resolvedLanguage,
-            }
-          : m
-      );
+      if (isFollowUpTurn) {
+        const followUpReply = await sendChatFollowUp({
+          question: finalText,
+          mode: finalMode,
+          language: resolvedLanguage,
+          history: priorHistory,
+        });
 
-      setMessages(completedMessages);
-      saveSessionToHistory(activeSessId, finalMode, resolvedLanguage, completedMessages, result);
+        const completedMessages = withPending.map((m) =>
+          m.id === loadingId
+            ? {
+                ...m,
+                isLoading: false,
+                followUpText: followUpReply.text,
+                followUpSource: followUpReply.source,
+                language: resolvedLanguage,
+              }
+            : m
+        );
+
+        setMessages(completedMessages);
+        saveSessionToHistory(activeSessId, finalMode, resolvedLanguage, completedMessages, null);
+      } else {
+        const result = await analyzeMedicalInput({
+          text: finalText,
+          imageFile: finalFile,
+          mode: finalMode,
+          language: resolvedLanguage,
+          history: priorHistory,
+        });
+
+        const completedMessages = withPending.map((m) =>
+          m.id === loadingId
+            ? {
+                ...m,
+                isLoading: false,
+                structured: result,
+                language: resolvedLanguage,
+              }
+            : m
+        );
+
+        setMessages(completedMessages);
+        saveSessionToHistory(activeSessId, finalMode, resolvedLanguage, completedMessages, result);
+      }
     } catch (error) {
-      const errorStructured = {
-        mode: finalMode,
-        source: 'demo',
-        title: 'Unable to process request',
-        summary: error?.message || 'An unexpected error occurred.',
-        prescriptionSchedule: [],
-        labMarkers: [],
-        labelAnalysis: null,
-        followUpAnswer: '',
-        questionsForDoctor: [
-          'Could you share this prescription or report directly with your doctor or pharmacist?',
-        ],
-        disclaimer:
-          'MedClear AI is an informational tool only and does not provide medical diagnosis.',
-      };
+      const errMessage = error?.message || 'An unexpected error occurred.';
+      console.error('MedClear request error:', errMessage, error);
 
       const erroredMessages = withPending.map((m) =>
         m.id === loadingId
           ? {
               ...m,
               isLoading: false,
+              isError: true,
+              followUpText: errMessage,
               language: finalLanguage,
-              structured: errorStructured,
             }
           : m
       );
@@ -384,6 +421,7 @@ export default function App() {
       modeOverride: sampleCard.mode,
       fileOverride: null,
       previewOverride: '',
+      forceFollowUp: false,
     });
   };
 
@@ -399,6 +437,7 @@ export default function App() {
       languageOverride: isRomanUrduChip ? 'ur-roman' : language,
       fileOverride: null,
       previewOverride: '',
+      forceFollowUp: true,
     });
   };
 
@@ -446,7 +485,7 @@ export default function App() {
         onOpenHistory={() => setIsHistoryOpen(true)}
         historyCount={historySessions.length}
         hasMessages={messages.length > 0}
-        hasCopyableSummary={Boolean(latestStructured)}
+        hasCopyableSummary={Boolean(latestCopyable)}
         copiedSummary={copiedSummary}
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
