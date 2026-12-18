@@ -1,4 +1,7 @@
-import { buildSystemPrompt } from '../prompts/systemPrompt';
+import {
+  buildGeneralDoctorPrompt,
+  buildSystemPrompt,
+} from '../prompts/systemPrompt';
 import { SAMPLE_CARDS } from '../data/samples';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY?.trim();
@@ -1393,6 +1396,130 @@ export async function sendChatFollowUp({ question, mode, language, history = [] 
 
   return {
     mode,
+    source: 'gemini',
+    text: replyText,
+  };
+}
+
+function buildLocalGeneralDoctorReply({ question, imageFile, language, history }) {
+  const isUrdu = language === 'ur-roman';
+  const q = (question || '').trim();
+  const lower = q.toLowerCase();
+
+  if (imageFile && !q) {
+    return isUrdu
+      ? `Aapne "${imageFile.name}" share ki hai. Live tasveer par General Doctor mashware ke liye .env mein VITE_GEMINI_API_KEY add karein, ya neeche apni alamat likh kar bhejein.\n\nNote: Yeh sirf aam maloomat hai aur formal medical diagnosis nahi hai.`
+      : `Attached "${imageFile.name}". Add VITE_GEMINI_API_KEY in .env for live image inspection, or describe your symptoms below for general physician guidance.\n\nNote: This is general health information and not a formal medical diagnosis.`;
+  }
+
+  if (/fever|bukhar|body ache|dard/.test(lower)) {
+    return isUrdu
+      ? `Mumkinah Aam Wajoohaat:\n• Halka viral infection (jaise nazla, flu ya mausami bukhar)\n• Jism mein pani ki kami (dehydration) ya zyada thakawat\n• Gale ya sinus ki mamooli sujan\n\nMehfooz Gharailu Hifazat:\n• Pani, yakhni ya ORS ke zariye jism mein pani ki kami poori rakhein.\n• Poora aaram karein aur halka, saaf khana khayein.\n• Garam patti ki bajaye neem-garam/saada pani se mathe par patti karein aur halka libas pehnein.\n\nKab Foran Doctor Ko Dikhayein (Red Flags):\n• Bukhar 102°F (38.9°C) se upar jaye ya 3 din se zyada rahe\n• Saans lene mein dushwari, seene mein dard, gardan mein akrao, ya shadeed behoshi/chakkar aayein\n\nNote: Yeh sirf aam maloomat hai aur formal medical diagnosis nahi hai.`
+      : `Possible Common Causes:\n• Common viral infections (seasonal flu, upper respiratory virus)\n• Mild dehydration, poor sleep, or physical exhaustion\n• Early throat, sinus, or ear inflammation\n\nPractical Safe Home-Care Tips:\n• Sip water, clear broths, or oral rehydration fluids regularly to stay hydrated.\n• Prioritize rest and wear light, breathable clothing.\n• Use a lukewarm damp cloth on your forehead if uncomfortable, and avoid heavy exertion.\n\nWhen to Seek Urgent Medical Care (Red Flags):\n• Fever climbs above 102°F (38.9°C) or lasts longer than 3 days\n• Shortness of breath, chest pain, stiff neck, severe confusion, or persistent vomiting\n\nNote: This is general health information and not a formal medical diagnosis.`;
+  }
+
+  if (/acidity|heartburn|acid|gas|stomach|maida|jalan/.test(lower)) {
+    return isUrdu
+      ? `Mumkinah Aam Wajoohaat:\n• Masalay-dar, talay hue khane ya caffeine (chai/coffee) ka zyada istemal\n• Khane ke foran baad let jana ya dair raat bhari khana khana\n• Pait par dabao ya stress ki wajah se tezabiyat barhna\n\nMehfooz Gharailu Hifazat:\n• Ek sath bhari khane ke bajaye chote aur halke hisson mein khayein.\n• Khane ke baad kam az kam 2–3 ghante tak seedhe na letein.\n• Chhaach, saaf pani, kela ya oats jaisi halka cheezein madadgar hoti hain; mirch aur soda se parhez karein.\n\nKab Foran Doctor Ko Dikhayein (Red Flags):\n• Seene mein dard jo baazu, jabray ya peeth ki taraf phailay, ya saans phoolay\n• Nigalne mein rukawat, khoon ki ulti, ya kala (black) stool aana\n\nNote: Yeh sirf aam maloomat hai aur formal medical diagnosis nahi hai.`
+      : `Possible Common Causes:\n• Spicy, fried, acidic foods, or excess caffeine/carbonated drinks\n• Lying down too soon after eating or large late-night meals\n• Temporary acid reflux (GERD) or stress-related stomach sensitivity\n\nPractical Safe Home-Care Tips:\n• Eat smaller, lighter meals and stay upright for 2–3 hours after eating.\n• Elevate your head slightly while sleeping if nighttime reflux bothers you.\n• Sip plain water and limit triggers like fried foods, citrus, mint, and coffee.\n\nWhen to Seek Urgent Medical Care (Red Flags):\n• Chest pain or pressure spreading to your arm, jaw, or back, or shortness of breath\n• Difficulty swallowing, persistent vomiting, black stools, or unexplained weight loss\n\nNote: This is general health information and not a formal medical diagnosis.`;
+  }
+
+  if (/headache|screen|migraine|sar dard/.test(lower)) {
+    return isUrdu
+      ? `Mumkinah Aam Wajoohaat:\n• Musalsal screen dekhne se aankhon par dabao (digital eye strain)\n• Gardan aur kandhon ki thakawat (tension headache)\n• Pani ki kami, kam neend ya kamzor roshni mein kaam karna\n\nMehfooz Gharailu Hifazat:\n• 20-20-20 rule apnayein: har 20 minute baad 20 second ke liye 20 feet door dekhein.\n• Screen ki brightness kam karein aur pani ka ek bada glass piyein.\n• Aankhein band kar ke 10–15 minute pur-sukoon jagah par aaram karein.\n\nKab Foran Doctor Ko Dikhayein (Red Flags):\n• Achanak behad shadeed sar dard ("thunderclap"), dhundla dikhai dena ya bolne mein mushkil\n• Sar dard ke sath tez bukhar, gardan ki sakhti, ya chot lagne ke baad dard shuru hona\n\nNote: Yeh sirf aam maloomat hai aur formal medical diagnosis nahi hai.`
+      : `Possible Common Causes:\n• Digital eye strain from prolonged screen focus and reduced blinking\n• Tension in neck and shoulder muscles from desk posture\n• Mild dehydration, skipped meals, or inadequate sleep\n\nPractical Safe Home-Care Tips:\n• Follow the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds.\n• Drink a full glass of water, dim harsh screen glare, and gently stretch your neck/shoulders.\n• Rest your eyes in a quiet, softly lit room for 15–20 minutes.\n\nWhen to Seek Urgent Medical Care (Red Flags):\n• Sudden, severe "worst-ever" headache, vision loss, weakness/numbness, or slurred speech\n• Headache accompanied by high fever, stiff neck, confusion, or following a head injury\n\nNote: This is general health information and not a formal medical diagnosis.`;
+  }
+
+  if (/cold|cough|nazla|zukam|flu|sore throat/.test(lower)) {
+    return isUrdu
+      ? `Mumkinah Aam Wajoohaat:\n• Mausami viral nazla/zukam (common cold)\n• Khushk hawa ya dhool/pollen se allergy\n• Gale mein halka viral infection\n\nMehfooz Gharailu Hifazat:\n• Neem-garam namak wale pani ke ghararay (salt-water gargles) gale ko aaram dete hain.\n• Garam pani/herbal tea aur shehad (adults aur 1 saal se bare bachon ke liye) khansi kam karte hain.\n• Bhaap (steam inhalation) aur poori neend naak kholne mein madadgar hain.\n\nKab Foran Doctor Ko Dikhayein (Red Flags):\n• Saans lene mein takleef, seene mein khichao ya tez seeti jaisi aawaz (wheezing)\n• Tez bukhar jo 3–4 din se zyada rahe ya alamat behtar hone ke bajaye bigarti jayein\n\nNote: Yeh sirf aam maloomat hai aur formal medical diagnosis nahi hai.`
+      : `Possible Common Causes:\n• Mild upper-respiratory viral infection (common cold)\n• Seasonal allergies or dry indoor air irritation\n• Early throat irritation from post-nasal drip\n\nPractical Safe Home-Care Tips:\n• Gargle with warm salt water to soothe a scratchy throat.\n• Stay well hydrated with warm fluids, broths, or honey in warm tea (for adults and children over age 1).\n• Try gentle steam inhalation or a cool-mist humidifier and get extra rest.\n\nWhen to Seek Urgent Medical Care (Red Flags):\n• Shortness of breath, wheezing, chest pain, or trouble swallowing fluids\n• High fever lasting more than 3–4 days or symptoms that sharply worsen after initially improving\n\nNote: This is general health information and not a formal medical diagnosis.`;
+  }
+
+  if (history.length > 0) {
+    return isUrdu
+      ? `Aapke sawal "${q}" ke mutabiq:\n• Yeh alamat aksar halka viral stress, pani ki kami, neend ki kami ya ghiza ki tabdeeli se judi ho sakti hain.\n• Pani piyein, aaram karein aur alamat par nazar rakhein.\n• Agar bukhar tezi se barhe, saans phoolay, shadeed dard ho ya 2–3 din mein behtari na aaye toh foran doctor se checkup karwayein.\n\nNote: Yeh sirf aam maloomat hai aur formal medical diagnosis nahi hai.`
+      : `Regarding "${q}":\n• Everyday symptoms like this often relate to mild viral triggers, hydration/sleep shifts, or routine strain, though persistent symptoms deserve a closer check.\n• Focus on steady hydration, rest, and avoiding obvious irritants while monitoring how you feel over the next 24–48 hours.\n• Seek prompt medical care if you develop high fever, breathing difficulty, chest pain, severe weakness, or worsening symptoms.\n\nNote: This is general health information and not a formal medical diagnosis.`;
+  }
+
+  return isUrdu
+    ? `Mumkinah Aam Wajoohaat:\n• Aam mausami tabdeeli, halka infection, pani ki kami ya thakawat\n• Ghiza, neend ya stress se maiday aur sar par asar\n\nMehfooz Gharailu Hifazat:\n• Saaf pani aur halka poshak khana jari rakhein aur poora aaram karein.\n• Baghair doctor ke mashware ke nayi prescription dawaiyan ya antibiotics shuru na karein.\n\nKab Foran Doctor Ko Dikhayein (Red Flags):\n• Tez bukhar, saans ki takleef, seene mein dard, chakkar ya alamat ka 3 din se zyada rehna\n\nNote: Yeh sirf aam maloomat hai aur formal medical diagnosis nahi hai.`
+    : `Possible Common Causes:\n• Everyday triggers such as mild viral illness, dehydration, fatigue, stress, or dietary irritation\n\nPractical Safe Home-Care Tips:\n• Stay hydrated, get adequate rest, and keep meals light and balanced while tracking your symptoms.\n• Avoid starting leftover prescription medicines or antibiotics without a clinician's guidance.\n\nWhen to Seek Urgent Medical Care (Red Flags):\n• High persistent fever, chest pain, shortness of breath, severe dizziness, or symptoms lasting beyond a few days\n\nNote: This is general health information and not a formal medical diagnosis.`;
+}
+
+export async function askGeneralDoctor({ question, imageFile, language, history = [] }) {
+  const trimmed = (question || '').trim();
+  if (!trimmed && !imageFile) {
+    throw new Error('Please enter a health question or attach a photo.');
+  }
+
+  if (!GEMINI_API_KEY) {
+    await delay(550);
+    return {
+      mode: 'doctor',
+      source: 'demo',
+      text: buildLocalGeneralDoctorReply({ question: trimmed, imageFile, language, history }),
+    };
+  }
+
+  const parts = [];
+  const promptText = trimmed
+    ? trimmed
+    : 'Please look at the attached health photo and share calm general physician information (possible common causes, safe home-care tips, red-flag warning signs, and a reminder note).';
+  parts.push({ text: promptText });
+
+  if (imageFile) {
+    const { base64Data, mimeType } = await fileToBase64(imageFile);
+    if (!base64Data) {
+      throw new Error('Image conversion produced empty base64 data.');
+    }
+    parts.push({
+      inline_data: {
+        mime_type: mimeType,
+        data: base64Data,
+      },
+    });
+  }
+
+  const recentHistory = buildValidGeminiHistory(history);
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    GEMINI_MODEL
+  )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: {
+        parts: [{ text: buildGeneralDoctorPrompt(language) }],
+      },
+      contents: [...recentHistory, { role: 'user', parts }],
+      generation_config: {
+        temperature: 0.4,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => null);
+    const apiMessage =
+      errBody?.error?.message || response.statusText || 'Unknown Gemini API error';
+    console.error(`Gemini General Doctor HTTP ${response.status}: ${apiMessage}`, errBody);
+    throw new Error(`Gemini API Error (HTTP ${response.status}): ${apiMessage}`);
+  }
+
+  const payload = await response.json();
+  const replyText = payload?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!replyText) {
+    const blockReason =
+      payload?.promptFeedback?.blockReason ||
+      payload?.candidates?.[0]?.finishReason ||
+      'Empty response from Gemini';
+    throw new Error(`Gemini returned no text (${blockReason})`);
+  }
+
+  return {
+    mode: 'doctor',
     source: 'gemini',
     text: replyText,
   };

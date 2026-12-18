@@ -10,6 +10,7 @@ import {
   Moon,
   Sparkles,
   History,
+  Stethoscope,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { MODES } from '../prompts/systemPrompt';
@@ -18,6 +19,7 @@ const MODE_ICONS = {
   prescription: FileText,
   lab: FlaskConical,
   label: Tag,
+  doctor: Stethoscope,
 };
 
 export function HeaderBar({

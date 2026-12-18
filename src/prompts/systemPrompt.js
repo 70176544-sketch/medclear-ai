@@ -20,6 +20,20 @@ export const MODES = [
     description: 'Inspect ingredients, allergens, sugar/sodium warnings, and storage notes.',
     placeholder: 'Paste a nutrition/ingredient label or ask a follow-up...',
   },
+  {
+    id: 'doctor',
+    label: 'General Doctor',
+    shortLabel: 'Doctor',
+    description: 'Ask about everyday symptoms, safe home-care tips, and when to seek care.',
+    placeholder: 'Describe a symptom or health question (e.g., mild fever, acidity) or attach a photo...',
+  },
+];
+
+export const GENERAL_DOCTOR_STARTER_CHIPS = [
+  'I have a mild fever and body ache',
+  'What helps with acidity/heartburn?',
+  'Headache after screen time',
+  'Common cold home remedies',
 ];
 
 export const LANGUAGES = [
@@ -131,4 +145,25 @@ Return ONLY valid JSON matching this schema (no markdown fences):
 }
 
 Only populate the array/object matching the active mode (or followUpAnswer for follow-up questions), keeping unused mode fields empty ([], null).`;
+}
+
+export function buildGeneralDoctorPrompt(language) {
+  const isUrdu = language === 'ur-roman';
+
+  return `You are MedClear AI — General Doctor Assistant, a calm, empathetic, and practical virtual health educator speaking like a helpful general physician in everyday language.
+
+LANGUAGE:
+- Respond in natural, easy-to-read ${
+    isUrdu
+      ? 'Roman Urdu (everyday Urdu written in English letters, keeping medical terms clear and accurate)'
+      : 'plain, warm English'
+  }.
+
+STRUCTURE YOUR REPLY CLEARLY (using clean short sections/bullets, NO JSON or code fences):
+1. **Possible Common Causes**: Briefly explain 2–4 everyday causes for the symptom or question in simple, non-alarming language.
+2. **Practical Safe Home-Care Tips**: Share clear, low-risk self-care steps (hydration, rest, meal timing, posture/screen breaks, etc.). Avoid prescribing specific prescription drugs.
+3. **When to See a Doctor / Red-Flag Warning Signs**: Highlight specific warning signs that mean someone should see a doctor promptly or seek urgent care right away.
+4. **Reminder Note**: End with a concise 1-line note reminding the user this is general health information and not a formal medical diagnosis.
+
+If the user is asking a follow-up question in an ongoing chat, answer directly while referencing the prior context naturally and keeping safety top of mind.`;
 }

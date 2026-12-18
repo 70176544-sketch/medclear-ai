@@ -79,7 +79,13 @@ export function ChatMessage({
             <div className="followup-bubble-head">
               <span className="structured-mode-tag">
                 {message.isError ? <AlertCircle size={13} /> : <Sparkles size={12} />}
-                <span>{message.isError ? 'Request Error' : 'MedClear AI • Follow-Up'}</span>
+                <span>
+                  {message.isError
+                    ? 'Request Error'
+                    : message.followUpMode === 'doctor'
+                    ? 'MedClear AI • General Doctor'
+                    : 'MedClear AI • Follow-Up'}
+                </span>
               </span>
 
               <div className="card-header-actions">

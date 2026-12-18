@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, ShieldCheck, Stethoscope, MessageSquarePlus } from 'lucide-react';
 import { SAMPLE_CARDS } from '../data/samples';
-import { MODES } from '../prompts/systemPrompt';
+import { GENERAL_DOCTOR_STARTER_CHIPS, MODES } from '../prompts/systemPrompt';
 
 function SampleSvgIcon({ mode }) {
   if (mode === 'prescription') {
@@ -34,8 +34,71 @@ function SampleSvgIcon({ mode }) {
   );
 }
 
-export function WelcomeScreen({ activeMode, language, onSelectSample }) {
+export function WelcomeScreen({
+  activeMode,
+  language,
+  onSelectSample,
+  onSelectDoctorChip,
+}) {
   const modeInfo = MODES.find((m) => m.id === activeMode) || MODES[0];
+  const isDoctorMode = activeMode === 'doctor';
+  const isUrdu = language === 'ur-roman';
+
+  if (isDoctorMode) {
+    return (
+      <section className="welcome-screen">
+        <div className="welcome-hero">
+          <div className="welcome-pill">
+            <Stethoscope size={14} />
+            <span>
+              {isUrdu
+                ? 'General Doctor — Asaan Sehat Mashwara'
+                : 'General Doctor — Everyday Health Guidance'}
+            </span>
+          </div>
+          <h1 className="welcome-title">
+            {isUrdu ? (
+              <>
+                Apni sehat ka sawal <span className="text-teal">asaan zubaan mein poochein</span>
+              </>
+            ) : (
+              <>
+                Ask a general health question <span className="text-teal">anytime</span>
+              </>
+            )}
+          </h1>
+          <p className="welcome-subtitle">
+            {isUrdu
+              ? 'Tasveer upload kiye baghair seedha apni alamat ya sawal likhein (tasveer attach karna optional hai). Aam wajoohaat, gharailu hifazat aur red-flag alamat foran samjhein.'
+              : 'Describe a symptom or everyday health question directly below—no image upload required (optional photo attachment is still supported).'}
+          </p>
+        </div>
+
+        <div className="doctor-starter-card">
+          <div className="doctor-starter-label">
+            <Stethoscope size={15} />
+            <span>
+              {isUrdu ? 'Shuru karne ke liye ek sawal chunein' : 'Try a starter health question'}
+            </span>
+          </div>
+          <div className="doctor-starter-grid">
+            {GENERAL_DOCTOR_STARTER_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => onSelectDoctorChip?.(chip)}
+                className="doctor-starter-chip"
+              >
+                <MessageSquarePlus size={15} />
+                <span>{chip}</span>
+                <ArrowUpRight size={14} className="doctor-chip-arrow" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="welcome-screen">
@@ -43,7 +106,7 @@ export function WelcomeScreen({ activeMode, language, onSelectSample }) {
         <div className="welcome-pill">
           <ShieldCheck size={14} />
           <span>
-            {language === 'ur-roman'
+            {isUrdu
               ? 'Asaan Roman Urdu aur English mein samajh'
               : 'Plain-language medical clarity'}
           </span>

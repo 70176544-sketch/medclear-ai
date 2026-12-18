@@ -1,10 +1,20 @@
 import React, { useEffect } from 'react';
-import { X, History, Trash2, FileText, FlaskConical, Tag, Clock } from 'lucide-react';
+import {
+  X,
+  History,
+  Trash2,
+  FileText,
+  FlaskConical,
+  Tag,
+  Stethoscope,
+  Clock,
+} from 'lucide-react';
 
 const MODE_META = {
   prescription: { label: 'Prescription', Icon: FileText },
   lab: { label: 'Lab Report', Icon: FlaskConical },
   label: { label: 'Product Label', Icon: Tag },
+  doctor: { label: 'General Doctor', Icon: Stethoscope },
 };
 
 function formatTimestamp(ts) {

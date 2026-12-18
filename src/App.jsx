@@ -5,7 +5,11 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { ChatMessage } from './components/ChatMessage';
 import { InputBar } from './components/InputBar';
 import { HistoryDrawer } from './components/HistoryDrawer';
-import { analyzeMedicalInput, sendChatFollowUp } from './services/aiService';
+import {
+  analyzeMedicalInput,
+  askGeneralDoctor,
+  sendChatFollowUp,
+} from './services/aiService';
 
 const HISTORY_STORAGE_KEY = 'medclear-history';
 const MAX_HISTORY_SESSIONS = 10;
@@ -33,6 +37,7 @@ function sanitizeMessagesForStorage(messages) {
       structured: m.structured || null,
       followUpText: m.followUpText || '',
       followUpSource: m.followUpSource || '',
+      followUpMode: m.followUpMode || '',
       isError: Boolean(m.isError),
     }));
 }
@@ -263,6 +268,7 @@ export default function App() {
       if (sanitized.length === 0) return;
       const firstUser = sanitized.find((m) => m.role === 'user');
       const firstStructured = sanitized.find((m) => m.structured)?.structured;
+      const firstFollowUp = sanitized.find((m) => m.followUpText && !m.isError)?.followUpText;
       const title =
         latestStructured?.title ||
         firstStructured?.title ||
@@ -271,6 +277,7 @@ export default function App() {
       const snippet =
         latestStructured?.summary?.slice(0, 96) ||
         firstStructured?.summary?.slice(0, 96) ||
+        firstFollowUp?.slice(0, 96) ||
         firstUser?.text?.slice(0, 96) ||
         firstUser?.imageName ||
         '';
@@ -362,7 +369,30 @@ export default function App() {
         ? 'ur-roman'
         : finalLanguage;
 
-      if (isFollowUpTurn) {
+      if (finalMode === 'doctor') {
+        const doctorReply = await askGeneralDoctor({
+          question: finalText,
+          imageFile: finalFile,
+          language: resolvedLanguage,
+          history: priorHistory,
+        });
+
+        const completedMessages = withPending.map((m) =>
+          m.id === loadingId
+            ? {
+                ...m,
+                isLoading: false,
+                followUpText: doctorReply.text,
+                followUpSource: doctorReply.source,
+                followUpMode: 'doctor',
+                language: resolvedLanguage,
+              }
+            : m
+        );
+
+        setMessages(completedMessages);
+        saveSessionToHistory(activeSessId, 'doctor', resolvedLanguage, completedMessages, null);
+      } else if (isFollowUpTurn) {
         const followUpReply = await sendChatFollowUp({
           question: finalText,
           mode: finalMode,
@@ -377,6 +407,7 @@ export default function App() {
                 isLoading: false,
                 followUpText: followUpReply.text,
                 followUpSource: followUpReply.source,
+                followUpMode: finalMode,
                 language: resolvedLanguage,
               }
             : m
@@ -433,6 +464,17 @@ export default function App() {
     submitAnalysis({
       textOverride: sampleCard.inputText,
       modeOverride: sampleCard.mode,
+      fileOverride: null,
+      previewOverride: '',
+      forceFollowUp: false,
+    });
+  };
+
+  const handleSelectDoctorChip = (chipText) => {
+    setActiveMode('doctor');
+    submitAnalysis({
+      textOverride: chipText,
+      modeOverride: 'doctor',
       fileOverride: null,
       previewOverride: '',
       forceFollowUp: false,
@@ -524,6 +566,7 @@ export default function App() {
               activeMode={activeMode}
               language={language}
               onSelectSample={handleSelectSample}
+              onSelectDoctorChip={handleSelectDoctorChip}
             />
           ) : (
             <div className="messages-feed" aria-live="polite">
