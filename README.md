@@ -4,6 +4,13 @@
 
 ---
 
+## Live App & Demo Video
+
+- **Live Web App (Vercel)**: https://medclear-ai-three.vercel.app
+- **Demo Video (1080p MP4, 30s)**: [Watch `docs/medclear-demo.mp4`](docs/medclear-demo.mp4)
+
+---
+
 ## Features
 
 - **2-Second Opening Splash Animation**: Full-screen deep slate & teal backdrop with a glowing medical pulse/cross SVG icon that smoothly docks into the top header bar after 1.6s.
@@ -95,7 +102,14 @@ MedClear AI is an informational and educational tool designed to improve health 
 
 ## Trained ML Model
 
-- **Model**: `TF-IDF (1–2 n-grams) + LogisticRegression` classifier trained via `ml/train_model.py` to route medical inputs across `prescription`, `lab_report`, and `product_label`.
-- **Dataset**: `ml/dataset.csv` (**78 labeled samples** — 26 per class; 58 train / 20 validation split).
-- **Validation Accuracy**: **95.0%** (`0.95` on held-out validation split; `94.67%` 5-fold stratified cross-validation mean accuracy), recorded in `ml/metrics.json`.
+- **Model**: `TF-IDF (1–2 n-grams) + LogisticRegression` classifier (`ml/train_model.py`) routing inputs across `prescription`, `lab_report`, and `product_label`.
+- **Dataset**: `ml/dataset.csv` (**78 labeled samples** — 26 per class; 58 train / 20 stratified validation split).
+- **Training Command**:
+  ```bash
+  python ml/train_model.py
+  ```
+- **Latest Evaluation Results** ([`ml/metrics.json`](ml/metrics.json) • [`ml/README.md`](ml/README.md)):
+  - **Validation Accuracy**: **95.0%** (`0.9500`, macro F1 `0.95`, weighted F1 `0.95`)
+  - **5-Fold Stratified CV Mean Accuracy**: **94.67%** (`0.9467 ± 0.0653`)
+  - **Confusion Matrix** (`lab_report`, `prescription`, `product_label`): `[5, 0, 1]`, `[0, 7, 0]`, `[0, 0, 7]`
 

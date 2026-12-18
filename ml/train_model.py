@@ -104,8 +104,13 @@ def main() -> None:
 
     print(f"Loaded {len(texts)} samples across {class_names}")
     print(f"Validation Accuracy: {val_accuracy:.4f} ({len(X_val)} samples)")
-    print(f"5-Fold CV Mean Accuracy: {cv_scores.mean():.4f}")
-    print(f"Saved model to {MODEL_PATH}")
+    print(f"5-Fold CV Mean Accuracy: {cv_scores.mean():.4f} (+/- {cv_scores.std():.4f})")
+    print("\nClassification Report (Validation Split):")
+    print(classification_report(y_val, y_pred, zero_division=0))
+    print("Confusion Matrix (rows=true, cols=pred):", class_names)
+    for row_label, row_vals in zip(class_names, cm):
+        print(f"  {row_label:>14}: {row_vals}")
+    print(f"\nSaved model to {MODEL_PATH}")
     print(f"Saved metrics to {METRICS_PATH}")
 
 
