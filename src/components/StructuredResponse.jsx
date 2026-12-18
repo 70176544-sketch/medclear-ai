@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
   HelpCircle,
@@ -12,7 +12,26 @@ import {
   Moon,
   ShieldCheck,
   Activity,
+  Volume2,
+  Square,
+  Copy,
+  Check,
+  MessageSquarePlus,
 } from 'lucide-react';
+
+const FOLLOW_UP_CHIPS = {
+  prescription: ['Explain in Roman Urdu', 'What if I miss a dose?', 'Foods to avoid?'],
+  lab: [
+    'What do the high/low values mean?',
+    'Explain in Roman Urdu',
+    'Questions for my doctor?',
+  ],
+  label: [
+    'Is this safe for daily use?',
+    'Explain in Roman Urdu',
+    'Any hidden allergens?',
+  ],
+};
 
 function getFoodBadgeVariant(foodRule = '') {
   const lower = foodRule.toLowerCase();
@@ -37,7 +56,6 @@ function computeLabBar(valueStr = '', refStr = '', status = 'Normal') {
     const min = parseFloat(nums[0]);
     const max = parseFloat(nums[1]);
     const span = Math.max(max - min, 0.001);
-    // Map [min, max] onto [28%, 72%] of the horizontal bar
     const rawPct = 28 + ((val - min) / span) * 44;
     positionPct = Math.max(5, Math.min(95, rawPct));
 
@@ -142,7 +160,17 @@ const TIMELINE_SLOTS = [
   { key: 'night', labelEn: 'Night', labelUr: 'Raat', Icon: Moon, accent: 'night' },
 ];
 
-export function StructuredResponse({ data, language }) {
+export function StructuredResponse({
+  data,
+  language,
+  isSpeaking,
+  onToggleSpeak,
+  onCopySummary,
+  onFollowUpChip,
+  isBusy,
+}) {
+  const [copiedCard, setCopiedCard] = useState(false);
+
   if (!data) return null;
 
   const isUrdu = language === 'ur-roman';
@@ -151,314 +179,370 @@ export function StructuredResponse({ data, language }) {
   const hasLabs = Array.isArray(data.labMarkers) && data.labMarkers.length > 0;
   const hasLabel = Boolean(data.labelAnalysis);
   const safetyMeter = hasLabel ? computeSafetyMeter(data.labelAnalysis, isUrdu) : null;
+  const chips = FOLLOW_UP_CHIPS[data.mode] || FOLLOW_UP_CHIPS.prescription;
+  const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const handleCardCopy = async () => {
+    const ok = await onCopySummary?.(data);
+    if (ok !== false) {
+      setCopiedCard(true);
+      setTimeout(() => setCopiedCard(false), 1800);
+    }
+  };
 
   return (
-    <div className="structured-card">
-      <div className="structured-header">
-        <div>
-          <span className="structured-mode-tag">
-            <Sparkles size={12} />
-            {data.mode === 'prescription'
-              ? 'Prescription Reader'
-              : data.mode === 'lab'
-              ? 'Lab Report Reader'
-              : 'Product Label Reader'}
-          </span>
-          <h3 className="structured-title">{data.title}</h3>
-        </div>
-        <span className="source-tag">
-          {data.source === 'gemini' ? 'Gemini AI' : 'Smart Local Demo'}
-        </span>
-      </div>
-
-      {data.fallbackNotice && <div className="notice-banner">{data.fallbackNotice}</div>}
-
-      {data.summary && <p className="structured-summary">{data.summary}</p>}
-
-      {data.followUpAnswer && <div className="followup-box">{data.followUpAnswer}</div>}
-
-      {/* Prescription 4-Column Visual Day Timeline + Detailed Table */}
-      {hasSchedule && (
-        <div className="section-block">
-          <div className="section-heading">
-            <Utensils size={15} />
-            <span>
-              {isUrdu
-                ? 'Din Bhar ka Timeline Card (Subah • Dopahar • Shaam • Raat)'
-                : 'Daily Medication Timeline'}
+    <div className="assistant-response-group">
+      <div className="structured-card">
+        <div className="structured-header">
+          <div>
+            <span className="structured-mode-tag">
+              <Sparkles size={12} />
+              {data.mode === 'prescription'
+                ? 'Prescription Reader'
+                : data.mode === 'lab'
+                ? 'Lab Report Reader'
+                : 'Product Label Reader'}
             </span>
+            <h3 className="structured-title">{data.title}</h3>
           </div>
 
-          <div className="timeline-grid">
-            {TIMELINE_SLOTS.map(({ key, labelEn, labelUr, Icon, accent }) => {
-              const items = data.prescriptionSchedule.filter((row) => {
-                const val = String(row[key] || '').trim();
-                return val && val !== '—' && val !== '-';
-              });
+          <div className="card-header-actions">
+            <span className="source-tag">
+              {data.source === 'gemini' ? 'Gemini AI' : 'Smart Local Demo'}
+            </span>
 
-              return (
-                <div key={key} className={`timeline-col timeline-col--${accent}`}>
-                  <div className="timeline-col-head">
-                    <span className="timeline-icon">
-                      <Icon size={16} />
-                    </span>
-                    <span className="timeline-slot-name">{isUrdu ? labelUr : labelEn}</span>
-                    <span className="timeline-count">{items.length}</span>
-                  </div>
+            <button
+              type="button"
+              onClick={handleCardCopy}
+              className={`card-action-btn ${copiedCard ? 'card-action-btn--success' : ''}`}
+              title="Copy this summary to clipboard"
+            >
+              {copiedCard ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copiedCard ? 'Copied' : 'Copy Summary'}</span>
+            </button>
 
-                  {items.length === 0 ? (
-                    <div className="timeline-empty">
-                      {isUrdu ? 'Koi dawai nahi' : 'No dose scheduled'}
-                    </div>
-                  ) : (
-                    <div className="timeline-items">
-                      {items.map((med, idx) => {
-                        const badge = getFoodBadgeVariant(med.foodRule);
-                        return (
-                          <div key={idx} className="timeline-med-pill">
-                            <div className="timeline-med-top">
-                              <span className="timeline-med-name">{med.medicine}</span>
-                              <span className="timeline-dose-tag">{med[key]}</span>
-                            </div>
-                            <div className="timeline-med-badges">
-                              <span className={`food-badge food-badge--${badge.tone}`}>
-                                {badge.label}
-                              </span>
-                              <span className="shorthand-mini">{med.shorthand}</span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="table-scroll">
-            <table className="rx-table">
-              <thead>
-                <tr>
-                  <th>{isUrdu ? 'Dawai aur Shorthand' : 'Medicine & Shorthand'}</th>
-                  <th>{isUrdu ? 'Khana / Waqt Rule' : 'Food & Timing Rule'}</th>
-                  <th>{isUrdu ? 'Maqsad aur Hidayat' : 'Plain-Language Notes'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.prescriptionSchedule.map((row, idx) => {
-                  const badge = getFoodBadgeVariant(row.foodRule);
-                  return (
-                    <tr key={idx}>
-                      <td>
-                        <div className="med-name">{row.medicine}</div>
-                        <span className="shorthand-badge">{row.shorthand}</span>
-                      </td>
-                      <td>
-                        <div className="food-rule-stack">
-                          <span className={`food-badge food-badge--${badge.tone}`}>
-                            {badge.label}
-                          </span>
-                          <span className="food-cell">{row.foodRule}</span>
-                        </div>
-                      </td>
-                      <td className="med-note-cell">{row.notes}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={onToggleSpeak}
+                className={`card-action-btn ${isSpeaking ? 'card-action-btn--speaking' : ''}`}
+                title={isSpeaking ? 'Stop reading aloud' : 'Listen to response summary'}
+              >
+                {isSpeaking ? <Square size={12} /> : <Volume2 size={14} />}
+                <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+              </button>
+            )}
           </div>
         </div>
-      )}
 
-      {/* Lab Report Markers with Horizontal Range Bars */}
-      {hasLabs && (
-        <div className="section-block">
-          <div className="section-heading-row">
+        {data.fallbackNotice && <div className="notice-banner">{data.fallbackNotice}</div>}
+
+        {data.summary && <p className="structured-summary">{data.summary}</p>}
+
+        {data.followUpAnswer && <div className="followup-box">{data.followUpAnswer}</div>}
+
+        {/* Prescription 4-Column Visual Day Timeline + Detailed Table */}
+        {hasSchedule && (
+          <div className="section-block">
             <div className="section-heading">
-              <Activity size={15} />
+              <Utensils size={15} />
               <span>
                 {isUrdu
-                  ? 'Lab Markers aur Visual Range Bars'
-                  : 'Lab Markers & Reference Range Bars'}
+                  ? 'Din Bhar ka Timeline Card (Subah • Dopahar • Shaam • Raat)'
+                  : 'Daily Medication Timeline'}
               </span>
             </div>
-            <div className="range-legend">
-              <span className="legend-dot legend-dot--normal">Normal</span>
-              <span className="legend-dot legend-dot--borderline">Borderline</span>
-              <span className="legend-dot legend-dot--alert">High / Low</span>
-            </div>
-          </div>
 
-          <div className="lab-grid">
-            {data.labMarkers.map((item, idx) => {
-              const bar = computeLabBar(item.value, item.referenceRange, item.status);
-              return (
-                <div key={idx} className={`lab-item lab-item--${bar.zone}`}>
-                  <div className="lab-item-top">
-                    <div>
-                      <div className="lab-name">{item.marker}</div>
-                      <div className="lab-ref">Ref: {item.referenceRange}</div>
-                    </div>
-                    <div className="lab-val-group">
-                      <span className="lab-value">{item.value}</span>
-                      <StatusBadge status={bar.zoneLabel} toneOverride={bar.zone} />
-                    </div>
-                  </div>
+            <div className="timeline-grid">
+              {TIMELINE_SLOTS.map(({ key, labelEn, labelUr, Icon, accent }) => {
+                const items = data.prescriptionSchedule.filter((row) => {
+                  const val = String(row[key] || '').trim();
+                  return val && val !== '—' && val !== '-';
+                });
 
-                  {/* Color-coded horizontal range bar */}
-                  <div
-                    className="range-bar-wrap"
-                    aria-label={`${item.marker} range indicator: ${bar.zoneLabel}`}
-                  >
-                    <div className="range-track">
-                      <span className="range-seg range-seg--low" />
-                      <span className="range-seg range-seg--normal" />
-                      <span className="range-seg range-seg--high" />
-                      <span
-                        className={`range-marker range-marker--${bar.zone}`}
-                        style={{ left: `${bar.positionPct}%` }}
-                      />
-                    </div>
-                    <div className="range-axis-labels">
-                      <span>Low</span>
-                      <span>Normal Zone</span>
-                      <span>High</span>
-                    </div>
-                  </div>
-
-                  <p className="lab-explanation">{item.explanation}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Product Label Analysis + Safety Summary Meter */}
-      {hasLabel && (
-        <div className="section-block">
-          {safetyMeter && (
-            <div className={`safety-meter-card safety-meter-card--${safetyMeter.tone}`}>
-              <div className="safety-meter-head">
-                <div className="safety-meter-title">
-                  <ShieldCheck size={17} />
-                  <span>{isUrdu ? 'Quick Safety Summary Meter' : 'Quick Safety Summary Meter'}</span>
-                </div>
-                <StatusBadge status={safetyMeter.label} toneOverride={safetyMeter.tone} />
-              </div>
-
-              <div className="safety-segments" aria-hidden="true">
-                {[1, 2, 3, 4, 5].map((step) => (
-                  <span
-                    key={step}
-                    className={`safety-seg ${
-                      step <= safetyMeter.score ? `safety-seg--filled-${safetyMeter.tone}` : ''
-                    }`}
-                  />
-                ))}
-              </div>
-              <p className="safety-meter-caption">{safetyMeter.caption}</p>
-            </div>
-          )}
-
-          <div className="label-grid">
-            {data.labelAnalysis.warnings?.length > 0 && (
-              <div className="label-subcard">
-                <div className="section-heading">
-                  <AlertTriangle size={15} />
-                  <span>
-                    {isUrdu ? 'Sugar, Sodium aur Warnings' : 'Sugar, Sodium & Additive Warnings'}
-                  </span>
-                </div>
-                <div className="warnings-pill-row">
-                  {data.labelAnalysis.warnings.map((w, idx) => {
-                    const lvl = (w.level || '').toLowerCase();
-                    const tone = lvl === 'high' ? 'alert' : lvl === 'low' ? 'normal' : 'borderline';
-                    return (
-                      <span key={idx} className={`warning-pill warning-pill--${tone}`}>
-                        {w.nutrient}: {w.level}
+                return (
+                  <div key={key} className={`timeline-col timeline-col--${accent}`}>
+                    <div className="timeline-col-head">
+                      <span className="timeline-icon">
+                        <Icon size={16} />
                       </span>
+                      <span className="timeline-slot-name">{isUrdu ? labelUr : labelEn}</span>
+                      <span className="timeline-count">{items.length}</span>
+                    </div>
+
+                    {items.length === 0 ? (
+                      <div className="timeline-empty">
+                        {isUrdu ? 'Koi dawai nahi' : 'No dose scheduled'}
+                      </div>
+                    ) : (
+                      <div className="timeline-items">
+                        {items.map((med, idx) => {
+                          const badge = getFoodBadgeVariant(med.foodRule);
+                          return (
+                            <div key={idx} className="timeline-med-pill">
+                              <div className="timeline-med-top">
+                                <span className="timeline-med-name">{med.medicine}</span>
+                                <span className="timeline-dose-tag">{med[key]}</span>
+                              </div>
+                              <div className="timeline-med-badges">
+                                <span className={`food-badge food-badge--${badge.tone}`}>
+                                  {badge.label}
+                                </span>
+                                <span className="shorthand-mini">{med.shorthand}</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="table-scroll">
+              <table className="rx-table">
+                <thead>
+                  <tr>
+                    <th>{isUrdu ? 'Dawai aur Shorthand' : 'Medicine & Shorthand'}</th>
+                    <th>{isUrdu ? 'Khana / Waqt Rule' : 'Food & Timing Rule'}</th>
+                    <th>{isUrdu ? 'Maqsad aur Hidayat' : 'Plain-Language Notes'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.prescriptionSchedule.map((row, idx) => {
+                    const badge = getFoodBadgeVariant(row.foodRule);
+                    return (
+                      <tr key={idx}>
+                        <td>
+                          <div className="med-name">{row.medicine}</div>
+                          <span className="shorthand-badge">{row.shorthand}</span>
+                        </td>
+                        <td>
+                          <div className="food-rule-stack">
+                            <span className={`food-badge food-badge--${badge.tone}`}>
+                              {badge.label}
+                            </span>
+                            <span className="food-cell">{row.foodRule}</span>
+                          </div>
+                        </td>
+                        <td className="med-note-cell">{row.notes}</td>
+                      </tr>
                     );
                   })}
-                </div>
-                <div className="warnings-list">
-                  {data.labelAnalysis.warnings.map((w, idx) => (
-                    <div key={idx} className="warning-row">
-                      <p>
-                        <strong>{w.nutrient}:</strong> {w.detail}
-                      </p>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Lab Report Markers with Horizontal Range Bars */}
+        {hasLabs && (
+          <div className="section-block">
+            <div className="section-heading-row">
+              <div className="section-heading">
+                <Activity size={15} />
+                <span>
+                  {isUrdu
+                    ? 'Lab Markers aur Visual Range Bars'
+                    : 'Lab Markers & Reference Range Bars'}
+                </span>
+              </div>
+              <div className="range-legend">
+                <span className="legend-dot legend-dot--normal">Normal</span>
+                <span className="legend-dot legend-dot--borderline">Borderline</span>
+                <span className="legend-dot legend-dot--alert">High / Low</span>
+              </div>
+            </div>
+
+            <div className="lab-grid">
+              {data.labMarkers.map((item, idx) => {
+                const bar = computeLabBar(item.value, item.referenceRange, item.status);
+                return (
+                  <div key={idx} className={`lab-item lab-item--${bar.zone}`}>
+                    <div className="lab-item-top">
+                      <div>
+                        <div className="lab-name">{item.marker}</div>
+                        <div className="lab-ref">Ref: {item.referenceRange}</div>
+                      </div>
+                      <div className="lab-val-group">
+                        <span className="lab-value">{item.value}</span>
+                        <StatusBadge status={bar.zoneLabel} toneOverride={bar.zone} />
+                      </div>
                     </div>
+
+                    <div
+                      className="range-bar-wrap"
+                      aria-label={`${item.marker} range indicator: ${bar.zoneLabel}`}
+                    >
+                      <div className="range-track">
+                        <span className="range-seg range-seg--low" />
+                        <span className="range-seg range-seg--normal" />
+                        <span className="range-seg range-seg--high" />
+                        <span
+                          className={`range-marker range-marker--${bar.zone}`}
+                          style={{ left: `${bar.positionPct}%` }}
+                        />
+                      </div>
+                      <div className="range-axis-labels">
+                        <span>Low</span>
+                        <span>Normal Zone</span>
+                        <span>High</span>
+                      </div>
+                    </div>
+
+                    <p className="lab-explanation">{item.explanation}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Product Label Analysis + Safety Summary Meter */}
+        {hasLabel && (
+          <div className="section-block">
+            {safetyMeter && (
+              <div className={`safety-meter-card safety-meter-card--${safetyMeter.tone}`}>
+                <div className="safety-meter-head">
+                  <div className="safety-meter-title">
+                    <ShieldCheck size={17} />
+                    <span>Quick Safety Summary Meter</span>
+                  </div>
+                  <StatusBadge status={safetyMeter.label} toneOverride={safetyMeter.tone} />
+                </div>
+
+                <div className="safety-segments" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((step) => (
+                    <span
+                      key={step}
+                      className={`safety-seg ${
+                        step <= safetyMeter.score ? `safety-seg--filled-${safetyMeter.tone}` : ''
+                      }`}
+                    />
                   ))}
                 </div>
+                <p className="safety-meter-caption">{safetyMeter.caption}</p>
               </div>
             )}
 
-            {data.labelAnalysis.allergens?.length > 0 && (
-              <div className="label-subcard">
-                <div className="section-heading">
-                  <ShieldAlert size={15} />
-                  <span>{isUrdu ? 'Allergens (Hassasiyat)' : 'Allergen Pill Badges'}</span>
-                </div>
-                <div className="chip-list">
-                  {data.labelAnalysis.allergens.map((allergen, idx) => (
-                    <span key={idx} className="allergen-chip">
-                      {allergen}
+            <div className="label-grid">
+              {data.labelAnalysis.warnings?.length > 0 && (
+                <div className="label-subcard">
+                  <div className="section-heading">
+                    <AlertTriangle size={15} />
+                    <span>
+                      {isUrdu
+                        ? 'Sugar, Sodium aur Warnings'
+                        : 'Sugar, Sodium & Additive Warnings'}
                     </span>
-                  ))}
+                  </div>
+                  <div className="warnings-pill-row">
+                    {data.labelAnalysis.warnings.map((w, idx) => {
+                      const lvl = (w.level || '').toLowerCase();
+                      const tone = lvl === 'high' ? 'alert' : lvl === 'low' ? 'normal' : 'borderline';
+                      return (
+                        <span key={idx} className={`warning-pill warning-pill--${tone}`}>
+                          {w.nutrient}: {w.level}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <div className="warnings-list">
+                    {data.labelAnalysis.warnings.map((w, idx) => (
+                      <div key={idx} className="warning-row">
+                        <p>
+                          <strong>{w.nutrient}:</strong> {w.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {data.labelAnalysis.ingredientsSummary?.length > 0 && (
-              <div className="label-subcard">
-                <div className="section-heading">
-                  <span>{isUrdu ? 'Ahem Ajza (Ingredients)' : 'Key Ingredients Breakdown'}</span>
+              {data.labelAnalysis.allergens?.length > 0 && (
+                <div className="label-subcard">
+                  <div className="section-heading">
+                    <ShieldAlert size={15} />
+                    <span>{isUrdu ? 'Allergens (Hassasiyat)' : 'Allergen Pill Badges'}</span>
+                  </div>
+                  <div className="chip-list">
+                    {data.labelAnalysis.allergens.map((allergen, idx) => (
+                      <span key={idx} className="allergen-chip">
+                        {allergen}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <ul className="plain-list">
-                  {data.labelAnalysis.ingredientsSummary.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              )}
 
-            {data.labelAnalysis.storageNotes && (
-              <div className="label-subcard">
-                <div className="section-heading">
-                  <PackageCheck size={15} />
-                  <span>{isUrdu ? 'Storage Hidayat' : 'Storage Notes'}</span>
+              {data.labelAnalysis.ingredientsSummary?.length > 0 && (
+                <div className="label-subcard">
+                  <div className="section-heading">
+                    <span>{isUrdu ? 'Ahem Ajza (Ingredients)' : 'Key Ingredients Breakdown'}</span>
+                  </div>
+                  <ul className="plain-list">
+                    {data.labelAnalysis.ingredientsSummary.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="storage-text">{data.labelAnalysis.storageNotes}</p>
-              </div>
-            )}
+              )}
+
+              {data.labelAnalysis.storageNotes && (
+                <div className="label-subcard">
+                  <div className="section-heading">
+                    <PackageCheck size={15} />
+                    <span>{isUrdu ? 'Storage Hidayat' : 'Storage Notes'}</span>
+                  </div>
+                  <p className="storage-text">{data.labelAnalysis.storageNotes}</p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Questions to Ask Your Doctor */}
-      {data.questionsForDoctor?.length > 0 && (
-        <div className="doctor-questions-box">
-          <div className="section-heading section-heading--teal">
-            <HelpCircle size={15} />
-            <span>
-              {isUrdu ? 'Doctor se Poochne ke Liye Sawalat' : 'Questions to Ask Your Doctor'}
-            </span>
+        {/* Questions to Ask Your Doctor */}
+        {data.questionsForDoctor?.length > 0 && (
+          <div className="doctor-questions-box">
+            <div className="section-heading section-heading--teal">
+              <HelpCircle size={15} />
+              <span>
+                {isUrdu ? 'Doctor se Poochne ke Liye Sawalat' : 'Questions to Ask Your Doctor'}
+              </span>
+            </div>
+            <ol className="questions-list">
+              {data.questionsForDoctor.map((q, idx) => (
+                <li key={idx}>{q}</li>
+              ))}
+            </ol>
           </div>
-          <ol className="questions-list">
-            {data.questionsForDoctor.map((q, idx) => (
-              <li key={idx}>{q}</li>
-            ))}
-          </ol>
-        </div>
-      )}
+        )}
 
-      {/* Safety Disclaimer */}
-      {data.disclaimer && (
-        <div className="disclaimer-box">
-          <ShieldAlert size={14} className="disclaimer-icon" />
-          <span>{data.disclaimer}</span>
+        {/* Safety Disclaimer */}
+        {data.disclaimer && (
+          <div className="disclaimer-box">
+            <ShieldAlert size={14} className="disclaimer-icon" />
+            <span>{data.disclaimer}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Follow-Up Quick Chips (#6) */}
+      {onFollowUpChip && (
+        <div className="followup-chips-row" role="group" aria-label="Suggested follow-up questions">
+          {chips.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              disabled={isBusy}
+              onClick={() => onFollowUpChip(chip, data.mode)}
+              className="followup-chip"
+            >
+              <MessageSquarePlus size={13} />
+              <span>{chip}</span>
+            </button>
+          ))}
         </div>
       )}
     </div>

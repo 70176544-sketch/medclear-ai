@@ -9,6 +9,7 @@ import {
   Sun,
   Moon,
   Sparkles,
+  History,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { MODES } from '../prompts/systemPrompt';
@@ -24,6 +25,8 @@ export function HeaderBar({
   onSelectMode,
   onClearChat,
   onCopySummary,
+  onOpenHistory,
+  historyCount,
   hasMessages,
   hasCopyableSummary,
   copiedSummary,
@@ -75,6 +78,17 @@ export function HeaderBar({
             <Sparkles size={12} />
             <span>{hasGeminiKey ? 'Gemini Live' : 'Demo Ready'}</span>
           </span>
+
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            className="header-btn"
+            title="View recent decoded checks"
+          >
+            <History size={14} />
+            <span>History</span>
+            {historyCount > 0 && <span className="history-count-pill">{historyCount}</span>}
+          </button>
 
           {hasCopyableSummary && (
             <button

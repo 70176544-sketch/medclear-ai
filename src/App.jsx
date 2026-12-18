@@ -4,11 +4,43 @@ import { HeaderBar } from './components/HeaderBar';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { ChatMessage } from './components/ChatMessage';
 import { InputBar } from './components/InputBar';
+import { HistoryDrawer } from './components/HistoryDrawer';
 import { analyzeMedicalInput } from './services/aiService';
+
+const HISTORY_STORAGE_KEY = 'medclear-history';
+const MAX_HISTORY_SESSIONS = 10;
+
+function loadHistorySessions() {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY_SESSIONS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function sanitizeMessagesForStorage(messages) {
+  return messages
+    .filter((m) => !m.isLoading)
+    .map((m) => ({
+      id: m.id,
+      role: m.role,
+      text: m.text || '',
+      imageName: m.imageName || '',
+      language: m.language || 'en',
+      structured: m.structured || null,
+    }));
+}
 
 function formatSummaryForClipboard(structured) {
   if (!structured) return '';
   const parts = [structured.title, structured.summary];
+
+  if (structured.followUpAnswer) {
+    parts.push(structured.followUpAnswer);
+  }
 
   if (structured.prescriptionSchedule?.length) {
     parts.push(
@@ -54,6 +86,13 @@ function formatSummaryForClipboard(structured) {
   return parts.filter(Boolean).join('\n\n');
 }
 
+function buildSpeechText(structured) {
+  if (!structured) return '';
+  return [structured.title, structured.summary, structured.followUpAnswer]
+    .filter(Boolean)
+    .join('. ');
+}
+
 export default function App() {
   const [splashDone, setSplashDone] = useState(false);
   const [theme, setTheme] = useState(() => {
@@ -66,11 +105,15 @@ export default function App() {
   const [activeMode, setActiveMode] = useState('prescription');
   const [language, setLanguage] = useState('en');
   const [messages, setMessages] = useState([]);
+  const [currentSessionId, setCurrentSessionId] = useState(() => `session-${Date.now()}`);
+  const [historySessions, setHistorySessions] = useState(loadHistorySessions);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [inputText, setInputText] = useState('');
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [speakingMessageId, setSpeakingMessageId] = useState(null);
 
   const headerBrandRef = useRef(null);
   const chatEndRef = useRef(null);
@@ -85,6 +128,29 @@ export default function App() {
       // ignore storage quota errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historySessions));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [historySessions]);
+
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingMessageId(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const handleSplashComplete = useCallback(() => {
     setSplashDone(true);
@@ -113,17 +179,83 @@ export default function App() {
     return null;
   }, [messages]);
 
-  const handleCopySummary = async () => {
-    if (!latestStructured) return;
-    const text = formatSummaryForClipboard(latestStructured);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedSummary(true);
-      setTimeout(() => setCopiedSummary(false), 2000);
-    } catch {
-      // fallback if clipboard API unavailable
-    }
-  };
+  const copyStructuredToClipboard = useCallback(
+    async (structuredTarget) => {
+      const target = structuredTarget || latestStructured;
+      if (!target) return false;
+      const text = formatSummaryForClipboard(target);
+      try {
+        await navigator.clipboard.writeText(text);
+        if (!structuredTarget) {
+          setCopiedSummary(true);
+          setTimeout(() => setCopiedSummary(false), 2000);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [latestStructured]
+  );
+
+  const handleToggleSpeak = useCallback(
+    (messageId, structured) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+      if (speakingMessageId === messageId) {
+        stopSpeech();
+        return;
+      }
+
+      const speechText = buildSpeechText(structured);
+      if (!speechText) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(speechText);
+      utterance.rate = 0.98;
+      utterance.pitch = 1;
+      utterance.onend = () => {
+        setSpeakingMessageId((curr) => (curr === messageId ? null : curr));
+      };
+      utterance.onerror = () => {
+        setSpeakingMessageId((curr) => (curr === messageId ? null : curr));
+      };
+
+      setSpeakingMessageId(messageId);
+      window.speechSynthesis.speak(utterance);
+    },
+    [speakingMessageId, stopSpeech]
+  );
+
+  const saveSessionToHistory = useCallback(
+    (sessionId, sessionMode, sessionLanguage, updatedMessages, latestResult) => {
+      const sanitized = sanitizeMessagesForStorage(updatedMessages);
+      if (sanitized.length === 0) return;
+      const firstUser = sanitized.find((m) => m.role === 'user');
+      const title = latestResult?.title || firstUser?.text?.slice(0, 60) || 'MedClear Check';
+      const snippet =
+        latestResult?.summary?.slice(0, 96) ||
+        firstUser?.text?.slice(0, 96) ||
+        firstUser?.imageName ||
+        '';
+
+      const entry = {
+        id: sessionId,
+        mode: sessionMode,
+        language: sessionLanguage,
+        title,
+        snippet,
+        timestamp: Date.now(),
+        messages: sanitized,
+      };
+
+      setHistorySessions((prev) => {
+        const filtered = prev.filter((item) => item.id !== sessionId);
+        return [entry, ...filtered].slice(0, MAX_HISTORY_SESSIONS);
+      });
+    },
+    []
+  );
 
   const handleImageSelect = (file) => {
     if (imagePreview) {
@@ -144,16 +276,21 @@ export default function App() {
   const submitAnalysis = async ({
     textOverride,
     modeOverride,
+    languageOverride,
     fileOverride,
     previewOverride,
   } = {}) => {
+    if (isLoading) return;
+
     const finalText = (textOverride ?? inputText).trim();
     const finalMode = modeOverride ?? activeMode;
+    const finalLanguage = languageOverride ?? language;
     const finalFile = fileOverride !== undefined ? fileOverride : imageFile;
     const finalPreview = previewOverride !== undefined ? previewOverride : imagePreview;
 
     if (!finalText && !finalFile) return;
 
+    const activeSessId = currentSessionId;
     const userMsg = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -167,11 +304,12 @@ export default function App() {
       id: loadingId,
       role: 'assistant',
       isLoading: true,
-      language,
+      language: finalLanguage,
     };
 
     const priorHistory = messages;
-    setMessages((prev) => [...prev, userMsg, loadingMsg]);
+    const withPending = [...priorHistory, userMsg, loadingMsg];
+    setMessages(withPending);
 
     if (textOverride === undefined) {
       setInputText('');
@@ -185,49 +323,55 @@ export default function App() {
         text: finalText,
         imageFile: finalFile,
         mode: finalMode,
-        language,
+        language: finalLanguage,
         history: priorHistory,
       });
 
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === loadingId
-            ? {
-                ...m,
-                isLoading: false,
-                structured: result,
-                language,
-              }
-            : m
-        )
+      const resolvedLanguage = /explain in roman urdu/i.test(finalText)
+        ? 'ur-roman'
+        : finalLanguage;
+
+      const completedMessages = withPending.map((m) =>
+        m.id === loadingId
+          ? {
+              ...m,
+              isLoading: false,
+              structured: result,
+              language: resolvedLanguage,
+            }
+          : m
       );
+
+      setMessages(completedMessages);
+      saveSessionToHistory(activeSessId, finalMode, resolvedLanguage, completedMessages, result);
     } catch (error) {
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === loadingId
-            ? {
-                ...m,
-                isLoading: false,
-                language,
-                structured: {
-                  mode: finalMode,
-                  source: 'demo',
-                  title: 'Unable to process request',
-                  summary: error?.message || 'An unexpected error occurred.',
-                  prescriptionSchedule: [],
-                  labMarkers: [],
-                  labelAnalysis: null,
-                  followUpAnswer: '',
-                  questionsForDoctor: [
-                    'Could you share this prescription or report directly with your doctor or pharmacist?',
-                  ],
-                  disclaimer:
-                    'MedClear AI is an informational tool only and does not provide medical diagnosis.',
-                },
-              }
-            : m
-        )
+      const errorStructured = {
+        mode: finalMode,
+        source: 'demo',
+        title: 'Unable to process request',
+        summary: error?.message || 'An unexpected error occurred.',
+        prescriptionSchedule: [],
+        labMarkers: [],
+        labelAnalysis: null,
+        followUpAnswer: '',
+        questionsForDoctor: [
+          'Could you share this prescription or report directly with your doctor or pharmacist?',
+        ],
+        disclaimer:
+          'MedClear AI is an informational tool only and does not provide medical diagnosis.',
+      };
+
+      const erroredMessages = withPending.map((m) =>
+        m.id === loadingId
+          ? {
+              ...m,
+              isLoading: false,
+              language: finalLanguage,
+              structured: errorStructured,
+            }
+          : m
       );
+      setMessages(erroredMessages);
     } finally {
       setIsLoading(false);
     }
@@ -243,11 +387,49 @@ export default function App() {
     });
   };
 
+  const handleFollowUpChip = (chipText, cardMode) => {
+    const targetMode = cardMode || activeMode;
+    const isRomanUrduChip = /explain in roman urdu/i.test(chipText);
+    if (isRomanUrduChip) {
+      setLanguage('ur-roman');
+    }
+    submitAnalysis({
+      textOverride: chipText,
+      modeOverride: targetMode,
+      languageOverride: isRomanUrduChip ? 'ur-roman' : language,
+      fileOverride: null,
+      previewOverride: '',
+    });
+  };
+
   const handleClearChat = () => {
+    stopSpeech();
     setMessages([]);
+    setCurrentSessionId(`session-${Date.now()}`);
     setInputText('');
     setCopiedSummary(false);
     handleRemoveImage();
+  };
+
+  const handleSelectHistorySession = (session) => {
+    stopSpeech();
+    setActiveMode(session.mode || 'prescription');
+    setLanguage(session.language || 'en');
+    setMessages(session.messages || []);
+    setCurrentSessionId(session.id);
+    setInputText('');
+    setCopiedSummary(false);
+    handleRemoveImage();
+    setIsHistoryOpen(false);
+  };
+
+  const handleClearHistory = () => {
+    setHistorySessions([]);
+    try {
+      localStorage.removeItem(HISTORY_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
   };
 
   return (
@@ -260,7 +442,9 @@ export default function App() {
         activeMode={activeMode}
         onSelectMode={setActiveMode}
         onClearChat={handleClearChat}
-        onCopySummary={handleCopySummary}
+        onCopySummary={() => copyStructuredToClipboard()}
+        onOpenHistory={() => setIsHistoryOpen(true)}
+        historyCount={historySessions.length}
         hasMessages={messages.length > 0}
         hasCopyableSummary={Boolean(latestStructured)}
         copiedSummary={copiedSummary}
@@ -269,6 +453,15 @@ export default function App() {
         brandRef={headerBrandRef}
         splashDone={splashDone}
         hasGeminiKey={hasGeminiKey}
+      />
+
+      <HistoryDrawer
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        sessions={historySessions}
+        activeSessionId={messages.length > 0 ? currentSessionId : null}
+        onSelectSession={handleSelectHistorySession}
+        onClearHistory={handleClearHistory}
       />
 
       <main className={`main-stage ${splashDone ? 'main-stage--visible' : ''}`}>
@@ -282,7 +475,15 @@ export default function App() {
           ) : (
             <div className="messages-feed" aria-live="polite">
               {messages.map((msg) => (
-                <ChatMessage key={msg.id} message={msg} />
+                <ChatMessage
+                  key={msg.id}
+                  message={msg}
+                  isSpeaking={speakingMessageId === msg.id}
+                  onToggleSpeak={handleToggleSpeak}
+                  onCopySummary={copyStructuredToClipboard}
+                  onFollowUpChip={handleFollowUpChip}
+                  isBusy={isLoading}
+                />
               ))}
               <div ref={chatEndRef} className="chat-scroll-anchor" />
             </div>

@@ -638,13 +638,59 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
     };
   }
 
-  // Detect follow-up question in an existing conversation
+  // Handle "Explain in Roman Urdu" quick chip or explicit Roman Urdu follow-up
+  if (/explain in roman urdu/i.test(trimmed) && history.length > 0) {
+    const firstUserMsg = history.find((m) => m.role === 'user' && m.text?.trim());
+    if (firstUserMsg) {
+      return buildFollowUpOrCustomLocalResponse({
+        text: firstUserMsg.text,
+        imageFile: null,
+        mode,
+        language: 'ur-roman',
+        history: [],
+      });
+    }
+  }
+
+  // Detect follow-up question or quick chip in an existing conversation
   const isQuestion =
     history.length > 0 &&
     (/\?$/.test(trimmed) ||
-      /^(what|why|how|can|should|is|are|when|kya|kab|kaise|kyun|kitna|kitni)/i.test(trimmed));
+      /^(what|why|how|can|should|is|are|when|kya|kab|kaise|kyun|kitna|kitni|explain|any|foods)/i.test(
+        trimmed
+      ));
 
   if (isQuestion) {
+    let answer = isUrdu
+      ? `Aapne poocha: "${trimmed}". Aam taur par dawaiyon mein AC ka matlab khane se 30 minute pehle aur PC ka matlab khane ke baad hota hai, jabke lab values ko hamesha aapki umar aur alamat ke sath dekha jata hai.`
+      : `Regarding "${trimmed}": In general, AC means before meals (to aid absorption or protect the stomach), PC means after meals (to reduce stomach upset), and mild lab shifts are always interpreted alongside your symptoms and trend over time.`;
+
+    if (/miss a dose/i.test(trimmed)) {
+      answer = isUrdu
+        ? 'Agar koi dose miss ho jaye toh yaad aane par foran lein—lekin agar agli dose ka waqt qareeb ho toh pichli chhor dein aur kabhi bhi double dose na lein. Antibiotics (jaise Azithromycin) ka course waqt par poora karna ahem hota hai.'
+        : 'If you miss a dose, take it as soon as you remember—unless it is almost time for your next scheduled dose, in which case skip the missed one. Never double up two doses at once, and ask your pharmacist if an antibiotic schedule needs adjusting.';
+    } else if (/foods to avoid/i.test(trimmed)) {
+      answer = isUrdu
+        ? 'Dawaiyon ke sath bohat zyada mirch-masalay wala ya talay hue khane se parhez karein taake maiday mein jalan na ho. Cetirizine ke sath neend barhane wali cheezon (alcohol/sedatives) se bachein, aur Pantoprazole khali pait nashtay se pehle lein.'
+        : 'With fever and stomach-sensitive medicines, avoid very spicy, greasy, or acidic foods that irritate the stomach, and avoid alcohol (especially with Paracetamol or Cetirizine). Take AC medicines like Pantoprazole on an empty stomach with plain water, and PC medicines after a light meal.';
+    } else if (/high\/low values mean/i.test(trimmed)) {
+      answer = isUrdu
+        ? 'Low Hemoglobin aur HCT halka sa khoon ya iron ki kami (mild anemia) ki taraf ishara kar sakte hain, jabke thoda barha hua WBC aur Neutrophils aksar is baat ki nishani hota hai ke jism kisi haliya infection ya sujan se lar raha hai.'
+        : 'Mildly low Hemoglobin and Hematocrit can point toward mild anemia or hydration shifts, while mildly elevated WBC and Neutrophils commonly show your immune system is actively responding to a recent infection or inflammation. Normal platelets and MCV are reassuring signs.';
+    } else if (/questions for my doctor/i.test(trimmed)) {
+      answer = isUrdu
+        ? 'Apne doctor se poochein: (1) Kya kam Hemoglobin ke liye Iron/Ferritin test zaroori hai? (2) Kya barha hua WBC kisi infection ki wajah se hai? (3) Repeat test kab karwana hoga?'
+        : 'Top questions to focus on with your clinician: (1) Do these mildly out-of-range values match my current symptoms? (2) Should we check follow-up markers like Iron/Ferritin or repeat the test? (3) Are any diet or medication adjustments needed in the meantime?';
+    } else if (/safe for daily use/i.test(trimmed)) {
+      answer = isUrdu
+        ? 'Is product mein added sugar (16g) aur sodium (310mg) ki miqdar kafi zyada hai, is liye rozana ke bajaye kabhi kabhar choti serving mein lena behtar rahega—khaas taur par agar aapko diabetes ya high BP ho.'
+        : 'Because of its elevated added sugar and sodium per serving, this product is best enjoyed occasionally rather than as an everyday staple—especially if you manage blood sugar, blood pressure, or heart health.';
+    } else if (/hidden allergens/i.test(trimmed)) {
+      answer = isUrdu
+        ? 'Label ke mutabiq is mein Milk, Soy (Soy Lecithin) aur Peanuts shamil hain, jabke shared facility ki wajah se Tree Nuts aur Wheat ke traces bhi ho sakte hain. Agar aapko shadeed allergy hai toh is se parhez karein.'
+        : 'Check carefully for Milk/Dairy, Soy (often listed as soy lecithin), Peanuts, and advisory statements like "Processed in a facility that handles Tree Nuts and Wheat" which matter for severe allergies.';
+    }
+
     return {
       mode,
       source: 'demo',
@@ -655,9 +701,7 @@ function buildFollowUpOrCustomLocalResponse({ text, imageFile, mode, language, h
       prescriptionSchedule: [],
       labMarkers: [],
       labelAnalysis: null,
-      followUpAnswer: isUrdu
-        ? `Aapne poocha: "${trimmed}". Aam taur par dawaiyon mein AC ka matlab khane se 30 minute pehle aur PC ka matlab khane ke baad hota hai, jabke lab values ko hamesha aapki umar aur alamat ke sath dekha jata hai. Mazeed gehre aur custom AI jawab ke liye .env mein VITE_GEMINI_API_KEY set karein.`
-        : `Regarding "${trimmed}": In general, AC means before meals (to aid absorption or protect the stomach), PC means after meals (to reduce stomach upset), and mild lab shifts are always interpreted alongside your symptoms and trend over time. Connect VITE_GEMINI_API_KEY in .env for full context-aware Gemini answers.`,
+      followUpAnswer: answer,
       questionsForDoctor: isUrdu
         ? [
             'Kya meri mojooda alamat ke hisaab se is schedule ya report mein koi tabdeeli zaroori hai?',

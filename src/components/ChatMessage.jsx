@@ -2,7 +2,14 @@ import React from 'react';
 import { User } from 'lucide-react';
 import { StructuredResponse } from './StructuredResponse';
 
-export function ChatMessage({ message }) {
+export function ChatMessage({
+  message,
+  isSpeaking,
+  onToggleSpeak,
+  onCopySummary,
+  onFollowUpChip,
+  isBusy,
+}) {
   if (message.role === 'user') {
     return (
       <div className="chat-row chat-row--user chat-row--animate">
@@ -52,7 +59,15 @@ export function ChatMessage({ message }) {
             <div className="shimmer-line shimmer-line--short" />
           </div>
         ) : (
-          <StructuredResponse data={message.structured} language={message.language} />
+          <StructuredResponse
+            data={message.structured}
+            language={message.language}
+            isSpeaking={isSpeaking}
+            onToggleSpeak={() => onToggleSpeak?.(message.id, message.structured)}
+            onCopySummary={onCopySummary}
+            onFollowUpChip={onFollowUpChip}
+            isBusy={isBusy}
+          />
         )}
       </div>
     </div>
